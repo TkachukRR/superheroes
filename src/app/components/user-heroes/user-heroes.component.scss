@@ -34,3 +34,11 @@
 		background-color: gray;
 	}
 }
+
+// The button sits outside the list on the right, which is off-screen below ~1100px.
+@media (max-width: 1100px) {
+	.button__add {
+		position: static;
+		margin: 8px auto 0;
+	}
+}

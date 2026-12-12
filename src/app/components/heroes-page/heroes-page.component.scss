@@ -9,3 +9,10 @@
 .heroes__item {
 	width: calc(50% - 10px);
 }
+
+// Two cards in a row do not fit on a phone: show one card per row.
+@media (max-width: 768px) {
+	.heroes__item {
+		width: 100%;
+	}
+}
