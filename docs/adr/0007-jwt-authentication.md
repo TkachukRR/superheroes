@@ -9,18 +9,18 @@ The front end (`tkachukrr.github.io`) and the API (`*.onrender.com`) are on diff
 
 ## Decision
 
-- **Register / login:** `POST /api/auth/register`, `POST /api/auth/login` with email + password. The server validates the input (the same rules as `custom.validators.ts`: allowed domains, length after `@`, dots before `@`), so the client-side validators come back on.
+- **Register / login:** `POST /api/auth/register`, `POST /api/auth/login` with email + password. The server checks ordinary email syntax and a minimum password length. The old demo validators in `custom.validators.ts` are **not** reused: `maxLengthAfterAt(5)` rejects common addresses such as `user@gmail.com`.
 - **Passwords:** hashed with ASP.NET Core Identity's `PasswordHasher` (PBKDF2); never stored or logged in plain text.
 - **Token:** a signed JWT (HS256, key from `Jwt__SigningKey`, ≥32 bytes) with `sub`, `email`, `exp` = **1 hour** (the same session length as today). No refresh token.
 - **Transport:** `Authorization: Bearer` header added by an Angular `HttpInterceptor`. The token is kept in `sessionStorage` (lost when the tab closes).
   - Why not an httpOnly cookie: the API and the front end are cross-site, so the cookie would be a third-party cookie, which Safari blocks and Chrome may block. A cookie would need a custom domain for both, which is not free.
 - **Logout:** the client deletes the token and navigates to `/login`. The server keeps a `token_version` per user and puts it in the JWT; `POST /api/auth/logout` increments it, so old tokens stop working (one indexed lookup per request; acceptable at demo traffic).
 - **Guards:** `authGuard` goes on every protected route, including the children of `/user`; a 401 from the API sends the user to `/login`.
-- **Abuse limits:** the built-in ASP.NET Core rate limiter on `/api/auth/*` (for example 5 login attempts per minute per IP).
+- **Abuse limits:** the built-in ASP.NET Core rate limiter on `/api/auth/*` (for example 5 login attempts per minute per IP). On Render every request arrives from Render's proxy, so the API uses the Forwarded Headers middleware and partitions by the client IP from `X-Forwarded-For`; otherwise all visitors would share one budget. Checked on Render in stage 2.
 - **Demo access:** a "Try the demo" button logs into a shared demo account whose credentials are public in the README; its data is reset by the API on startup. Normal registration also works.
 
 ## Consequences
 
 - A token in `sessionStorage` can be read by an XSS bug; Angular escapes templates by default and the app renders no user HTML. Accepted for a demo.
 - No refresh flow: after 1 hour the user signs in again (the same as now).
-- The `localStorage` user store and the auto-registration of `111/111` are removed in stage 2.
+- The `localStorage` user store and the auto-registration of `111/111` are removed in stage 3.

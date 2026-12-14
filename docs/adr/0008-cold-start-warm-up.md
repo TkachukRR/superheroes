@@ -21,4 +21,4 @@ The API sleeps after 15 min without traffic and takes about a minute to wake; th
 ## Consequences
 
 - The first visit after idle still waits up to ~1 min, but the visitor sees why.
-- Real cold and warm times are measured in stage 3 and written into the README.
+- Real cold and warm times are measured in stage 2 and written into the README.

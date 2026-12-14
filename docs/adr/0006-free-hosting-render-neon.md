@@ -2,7 +2,7 @@
 
 - Status: proposed
 - Date: 2026-12-14
-- Prices and limits checked on 2026-12-14 on each vendor's own page (links below). They change often: re-check before stage 3.
+- Prices and limits checked on 2026-12-14 on each vendor's own page (links below). They change often: re-check before stage 2.
 
 ## Context
 
@@ -52,7 +52,7 @@ What it would give: one origin (no CORS, JWT could be an httpOnly cookie) and on
 
 ## What "cold start" means here
 
-Worst case for the first visitor after ≥15 min of silence: Render spin-up (~1 min, vendor's figure, includes starting the container) + .NET startup (typically 1–3 s for a small Minimal API; to be measured) + Neon resume (hundreds of ms). **Real numbers are measured in stage 3** (5 cold and 5 warm requests to `/health/ready`) and written back into this ADR.
+Worst case for the first visitor after ≥15 min of silence: Render spin-up (~1 min, vendor's figure, includes starting the container) + .NET startup (typically 1–3 s for a small Minimal API; to be measured) + Neon resume (hundreds of ms). **Real numbers are measured in stage 2** (5 cold and 5 warm requests to `/health/ready`) and written back into this ADR.
 
 ## Consequences
 

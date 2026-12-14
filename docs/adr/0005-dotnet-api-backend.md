@@ -32,4 +32,4 @@ The owner wants the project to show full-stack skills, so it gets a real backend
 
 - `AGENTS.md` section 2 ("no backend") changes in stage 1, with the owner's approval in that PR.
 - CI gets a .NET job (build, test with a Postgres container).
-- The front end keeps working without the API until stage 2 merges.
+- The front end keeps working without the API until stage 3 merges.

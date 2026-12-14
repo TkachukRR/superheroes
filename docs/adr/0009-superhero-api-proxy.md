@@ -1,6 +1,6 @@
 # ADR 0009: Call the SuperHero API through the backend
 
-- Status: proposed (supersedes [ADR 0004](0004-api-token-at-deploy-time.md) once stage 2 is merged)
+- Status: proposed (supersedes [ADR 0004](0004-api-token-at-deploy-time.md) once stage 3 is merged)
 - Date: 2026-12-14
 
 ## Context
@@ -16,5 +16,5 @@ The SuperHero API token is written into the build at deploy time, so it is reada
 
 ## Consequences
 
-- The token is no longer in the bundle. The old token is in git history and in old bundles, so the owner gets a new token before stage 2 is deployed, if superheroapi.com allows it; otherwise the old token stays treated as public and only the new path hides it from now on.
+- The token is no longer in the bundle. The old token is in git history and in old bundles, so the owner gets a new token before stage 3 is deployed, if superheroapi.com allows it; otherwise the old token stays treated as public and only the new path hides it from now on.
 - A cold API also delays hero search; the warm-up in [ADR 0008](0008-cold-start-warm-up.md) covers it.
