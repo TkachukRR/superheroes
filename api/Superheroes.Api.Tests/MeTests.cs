@@ -132,6 +132,20 @@ public class MeTests(PostgresFixture postgres) : IAsyncLifetime
 		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 	}
 
+	[Theory]
+	[InlineData("power", "Not Mjolnir", 10)]
+	[InlineData("power", "Mjolnir", 99)]
+	[InlineData("speed", "Mjolnir", 10)]
+	public async Task Only_catalog_powerups_can_be_added(string powerName, string title, int addPowerfull)
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		var response = await client.PostAsJsonAsync("/api/me/powerups", new { powerName, title, addPowerfull });
+
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		Assert.Empty((await client.GetFromJsonAsync<PowerupDto[]>("/api/me/powerups"))!);
+	}
+
 	[Fact]
 	public async Task Concurrent_rewards_all_count_and_concurrent_spends_never_go_below_zero()
 	{

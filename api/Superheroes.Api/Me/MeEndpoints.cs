@@ -18,8 +18,19 @@ public record AddBattleRequest(string? HeroId, string? HeroName, string? Opponen
 /// <summary>The signed-in user's profile, favourite heroes, power-ups and battle history.</summary>
 public static class MeEndpoints
 {
-	/// <summary>The power stats a power-up can boost (PowerupsNames in the front end).</summary>
-	public static readonly string[] PowerNames = ["combat", "durability", "intelligence", "power", "speed", "strength"];
+	/// <summary>The six power-ups of the game: power stat → title (PowerupsNames / PowerupsTitles in the front end).</summary>
+	public static readonly IReadOnlyDictionary<string, string> PowerupCatalog = new Dictionary<string, string>
+	{
+		["combat"] = "Ironman nano armor",
+		["durability"] = "Captain America shield",
+		["intelligence"] = "Dr. Strange's cloak",
+		["power"] = "Mjolnir",
+		["speed"] = "Flash boots",
+		["strength"] = "Green lantern's ring"
+	};
+
+	/// <summary>Every power-up adds this much to its stat (the front end's battle reward).</summary>
+	public const int PowerupBonus = 10;
 
 	public const int MaxHeroJsonBytes = 16 * 1024;
 
@@ -155,12 +166,16 @@ public static class MeEndpoints
 	/// <summary>Adds one power-up (a battle reward). Stage 4 moves rewards to the server.</summary>
 	private static async Task<IResult> AddPowerup(HttpContext context, AddPowerupRequest request, AppDbContext db)
 	{
+		// Only the six catalog power-ups exist, so a user has at most six rows.
 		var title = (request.Title ?? "").Trim();
-		if (!PowerNames.Contains(request.PowerName) || title.Length is 0 or > 50 || request.AddPowerfull is < 1 or > 100)
+		if (request.PowerName is null
+			|| !PowerupCatalog.TryGetValue(request.PowerName, out var catalogTitle)
+			|| title != catalogTitle
+			|| request.AddPowerfull != PowerupBonus)
 		{
 			return Results.ValidationProblem(new Dictionary<string, string[]>
 			{
-				["powerup"] = [$"powerName must be one of {string.Join(", ", PowerNames)}; title 1–50 characters; addPowerfull 1–100."]
+				["powerup"] = [$"Unknown power-up. Use one of: {string.Join("; ", PowerupCatalog.Select(p => $"{p.Key} = {p.Value}"))}, addPowerfull {PowerupBonus}."]
 			});
 		}
 

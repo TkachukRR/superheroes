@@ -103,7 +103,7 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 | `GET /api/me` | JWT | Id, email, name, selected hero |
 | `GET / POST /api/me/favourites`, `DELETE /api/me/favourites/{heroId}` | JWT | Favourite heroes, stored with the hero data from the SuperHero API |
 | `PUT /api/me/selected-hero` | JWT | `{ heroId }`, must be a favourite |
-| `GET / POST /api/me/powerups`, `POST /api/me/powerups/use` | JWT | Power-ups: add one, spend one |
+| `GET / POST /api/me/powerups`, `POST /api/me/powerups/use` | JWT | Power-ups: add one, spend one (only the six power-ups of the game, +10 each) |
 | `GET / POST /api/me/battles` | JWT | Battle history, newest first |
 | `GET /api/heroes/search/{name}`, `GET /api/heroes/{id}` | JWT | SuperHero API through the server, with the server's token; successful answers cached for 24 h |
 | `GET /health`, `GET /health/ready` | – | Process is up / database answers too |
