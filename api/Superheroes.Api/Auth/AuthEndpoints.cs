@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Superheroes.Api.Data;
 
 namespace Superheroes.Api.Auth;
@@ -75,7 +76,7 @@ public static partial class AuthEndpoints
 		{
 			await db.SaveChangesAsync();
 		}
-		catch (DbUpdateException)
+		catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
 		{
 			// Two registrations with the same email at the same moment: the unique index wins.
 			return Results.Problem("This email is already registered.", statusCode: StatusCodes.Status409Conflict);
@@ -122,8 +123,12 @@ public static partial class AuthEndpoints
 
 	private static async Task<IResult> Logout(HttpContext context, AppDbContext db)
 	{
+		// The demo account is shared: revoking its tokens would sign out every visitor.
+		// For it the client just drops its own token.
 		var userId = context.User.UserId();
-		await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.TokenVersion, u => u.TokenVersion + 1));
+		await db.Users
+			.Where(u => u.Id == userId && u.Email != DemoUser.Email)
+			.ExecuteUpdateAsync(s => s.SetProperty(u => u.TokenVersion, u => u.TokenVersion + 1));
 
 		return Results.NoContent();
 	}

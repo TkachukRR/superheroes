@@ -138,6 +138,25 @@ public class AuthTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task Logout_from_the_shared_demo_account_does_not_sign_out_other_visitors()
+	{
+		async Task<HttpClient> DemoClient()
+		{
+			var client = factory.CreateClient();
+			var token = await (await client.PostAsync("/api/auth/demo", null)).Content.ReadFromJsonAsync<TokenResponse>();
+			client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token!.Token);
+
+			return client;
+		}
+		var first = await DemoClient();
+		var second = await DemoClient();
+
+		Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsync("/api/auth/logout", null)).StatusCode);
+
+		Assert.Equal(HttpStatusCode.OK, (await second.GetAsync("/api/me")).StatusCode);
+	}
+
+	[Fact]
 	public async Task A_token_signed_with_another_key_is_401()
 	{
 		var client = factory.CreateClient();

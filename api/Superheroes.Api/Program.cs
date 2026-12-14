@@ -32,8 +32,12 @@ builder.Services.Configure<SuperHeroOptions>(config.GetSection("SuperHero"));
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddMemoryCache();
-builder.Services.AddHttpClient<SuperHeroClient>((services, client) =>
-	client.Timeout = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SuperHeroOptions>>().Value.Timeout);
+// The request URL holds the SuperHero API token, so HttpClient's own request logging is removed
+// (it would log the URL at Information). SuperHeroClient logs the path only.
+builder.Services
+	.AddHttpClient<SuperHeroClient>((services, client) =>
+		client.Timeout = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SuperHeroOptions>>().Value.Timeout)
+	.RemoveAllLoggers();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 

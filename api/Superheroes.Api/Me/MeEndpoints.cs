@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Superheroes.Api.Auth;
 using Superheroes.Api.Data;
 
@@ -76,6 +77,7 @@ public static class MeEndpoints
 		{
 			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = ["A hero needs a numeric string \"id\" (1–1000) and a \"name\"."] });
 		}
+		heroId = numericId.ToString(); // "070" and "70" are the same hero
 		if (System.Text.Encoding.UTF8.GetByteCount(data) > MaxHeroJsonBytes)
 		{
 			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = ["Hero data is too large."] });
@@ -96,7 +98,7 @@ public static class MeEndpoints
 		{
 			await db.SaveChangesAsync();
 		}
-		catch (DbUpdateException)
+		catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
 		{
 			// The same hero added twice at the same moment: the primary key wins.
 			return Results.Problem("This hero is already in favourites.", statusCode: StatusCodes.Status409Conflict);

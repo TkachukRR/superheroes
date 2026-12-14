@@ -76,6 +76,33 @@ public class HeroesAndHealthTests(PostgresFixture postgres) : IAsyncLifetime
 		Assert.Equal(HttpStatusCode.TooManyRequests, (await client.GetAsync("/api/heroes/search/batman")).StatusCode);
 	}
 
+	[Theory]
+	[InlineData("<html>Service unavailable</html>")]
+	[InlineData("""{"response":"success","results":[""")]
+	[InlineData("[1,2,3]")]
+	public async Task An_upstream_answer_that_is_not_a_json_object_is_502_and_logged(string body)
+	{
+		var client = await factory.CreateSignedInClientAsync();
+		factory.SuperHero.Body = body;
+
+		Assert.Equal(HttpStatusCode.BadGateway, (await client.GetAsync("/api/heroes/search/robin")).StatusCode);
+		Assert.Contains(factory.Logs.Lines, line => line.StartsWith("Warning") && line.Contains("search/robin"));
+	}
+
+	[Fact]
+	public async Task The_api_token_never_appears_in_the_logs_even_at_trace_level()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		await client.GetAsync("/api/heroes/search/batman");
+		await client.GetAsync("/api/heroes/70");
+		factory.SuperHero.StatusCode = HttpStatusCode.InternalServerError;
+		await client.GetAsync("/api/heroes/search/robin");
+
+		Assert.NotEmpty(factory.Logs.Lines);
+		Assert.DoesNotContain(factory.Logs.Lines, line => line.Contains("test-token"));
+	}
+
 	[Fact]
 	public async Task Heroes_need_a_token()
 	{

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Superheroes.Api.Auth;
 using Superheroes.Api.Heroes;
 using Testcontainers.PostgreSql;
@@ -33,6 +34,7 @@ public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000
 	: WebApplicationFactory<Program>
 {
 	public FakeSuperHeroHandler SuperHero { get; } = new();
+	public LogCollector Logs { get; } = new();
 
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
 	{
@@ -46,6 +48,7 @@ public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000
 		builder.UseSetting("SuperHero:Timeout", "00:00:01");
 		builder.UseSetting("Proxy:TrustForwardedHeaders", trustForwardedHeaders.ToString());
 		builder.UseSetting("Cors:AllowedOrigins", "https://tkachukrr.github.io");
+		builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddFilter("System.Net.Http.HttpClient", LogLevel.Trace).AddProvider(Logs));
 		builder.ConfigureServices(services =>
 			services.AddHttpClient<SuperHeroClient>().ConfigurePrimaryHttpMessageHandler(() => SuperHero));
 	}
@@ -70,6 +73,7 @@ public class FakeSuperHeroHandler : HttpMessageHandler
 	public List<string> Requests { get; } = [];
 	public HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
 	public TimeSpan Delay { get; set; } = TimeSpan.Zero;
+	public string? Body { get; set; }
 
 	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
@@ -79,12 +83,51 @@ public class FakeSuperHeroHandler : HttpMessageHandler
 		{
 			Requests.Add(path);
 		}
-		var body = path.Contains("/search/nobody")
+		var body = Body ?? (path.Contains("/search/nobody")
 			? """{"response":"error","error":"character with given name not found"}"""
 			: path.Contains("/search/")
 				? """{"response":"success","results-for":"batman","results":[{"id":"70","name":"Batman"}]}"""
-				: """{"response":"success","id":"70","name":"Batman"}""";
+				: """{"response":"success","id":"70","name":"Batman"}""");
 
 		return new HttpResponseMessage(StatusCode) { Content = new StringContent(body) };
+	}
+}
+
+/// <summary>Keeps every log line the test server writes, at every level.</summary>
+public class LogCollector : ILoggerProvider
+{
+	private readonly List<string> lines = [];
+
+	public IReadOnlyList<string> Lines
+	{
+		get
+		{
+			lock (lines)
+			{
+				return [.. lines];
+			}
+		}
+	}
+
+	public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
+
+	public void Dispose()
+	{
+	}
+
+	private sealed class Logger(LogCollector collector, string category) : ILogger
+	{
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull => null;
+
+		public bool IsEnabled(LogLevel logLevel) => true;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			lock (collector.lines)
+			{
+				collector.lines.Add($"{logLevel} {category}: {formatter(state, exception)}");
+			}
+		}
 	}
 }

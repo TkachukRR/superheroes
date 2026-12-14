@@ -48,6 +48,15 @@ public class MeTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task A_zero_padded_hero_id_is_the_same_hero()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/me/favourites", Hero("70", "Batman"))).StatusCode);
+		Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/api/me/favourites", Hero("070", "Batman"))).StatusCode);
+	}
+
+	[Fact]
 	public async Task Favourites_are_capped()
 	{
 		var client = await factory.CreateSignedInClientAsync();
