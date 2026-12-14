@@ -1,6 +1,6 @@
 # ADR 0005: A real backend: ASP.NET Core API, PostgreSQL, Docker
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-14
 
 ## Context

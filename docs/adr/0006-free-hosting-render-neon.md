@@ -1,6 +1,6 @@
 # ADR 0006: Free hosting: Render for the API, Neon for PostgreSQL, GitHub Pages for the front end
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-14
 - Prices and limits checked on 2026-12-14 on each vendor's own page (links below). They change often: re-check before stage 2.
 

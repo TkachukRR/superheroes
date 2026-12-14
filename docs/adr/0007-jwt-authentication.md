@@ -1,6 +1,6 @@
 # ADR 0007: Authentication with short-lived JWT access tokens
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-14
 
 ## Context

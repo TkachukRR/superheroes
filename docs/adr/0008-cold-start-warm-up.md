@@ -1,6 +1,6 @@
 # ADR 0008: Hide the free-tier cold start with a warm-up call and an honest message
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-14
 
 ## Context
