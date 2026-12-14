@@ -36,6 +36,40 @@ public class MeTests(PostgresFixture postgres) : IAsyncLifetime
 		Assert.Single((await client.GetFromJsonAsync<JsonElement[]>("/api/me/favourites"))!);
 	}
 
+	[Theory]
+	[InlineData("abc")]
+	[InlineData("0")]
+	[InlineData("-1")]
+	public async Task A_hero_id_that_is_not_a_catalog_number_is_400(string id)
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/me/favourites", Hero(id, "Fake"))).StatusCode);
+	}
+
+	[Fact]
+	public async Task Favourites_are_capped()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		for (var id = 1; id <= MeEndpoints.MaxFavouritesPerUser; id++)
+		{
+			Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/me/favourites", Hero(id.ToString(), $"Hero {id}"))).StatusCode);
+		}
+
+		Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/me/favourites", Hero("999", "One too many"))).StatusCode);
+	}
+
+	[Fact]
+	public async Task A_hero_over_the_size_limit_in_utf8_bytes_is_400()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+		// 6,000 three-byte characters: 18 KB in UTF-8 but only 6,000 UTF-16 chars.
+		var hero = new { id = "70", name = "Batman", bio = new string('€', 6000) };
+
+		Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/me/favourites", hero)).StatusCode);
+	}
+
 	[Fact]
 	public async Task A_hero_without_id_or_name_is_400()
 	{

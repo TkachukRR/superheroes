@@ -25,6 +25,9 @@ public static class MeEndpoints
 	/// <summary>Only the newest battles are kept, so one account cannot grow the table without limit.</summary>
 	public const int MaxBattlesPerUser = 100;
 
+	/// <summary>The SuperHero API has 731 heroes; a user can keep up to this many as favourites.</summary>
+	public const int MaxFavouritesPerUser = 50;
+
 	public static void MapMeEndpoints(this IEndpointRouteBuilder app)
 	{
 		var me = app.MapGroup("/api/me").WithTags("Me").RequireAuthorization();
@@ -68,16 +71,21 @@ public static class MeEndpoints
 			: null;
 		var hasName = hero.ValueKind == JsonValueKind.Object && hero.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String;
 		var data = hero.GetRawText();
-		if (string.IsNullOrWhiteSpace(heroId) || heroId.Length > 10 || !hasName)
+		// Hero ids in the SuperHero API are numbers 1–731 sent as strings.
+		if (!int.TryParse(heroId, System.Globalization.NumberStyles.None, null, out var numericId) || numericId is < 1 or > 1000 || !hasName)
 		{
-			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = ["A hero needs a string \"id\" and \"name\"."] });
+			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = ["A hero needs a numeric string \"id\" (1–1000) and a \"name\"."] });
 		}
-		if (data.Length > MaxHeroJsonBytes)
+		if (System.Text.Encoding.UTF8.GetByteCount(data) > MaxHeroJsonBytes)
 		{
 			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = ["Hero data is too large."] });
 		}
 
 		var userId = context.User.UserId();
+		if (await db.FavouriteHeroes.CountAsync(h => h.UserId == userId) >= MaxFavouritesPerUser)
+		{
+			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = [$"At most {MaxFavouritesPerUser} favourite heroes."] });
+		}
 		if (await db.FavouriteHeroes.AnyAsync(h => h.UserId == userId && h.HeroId == heroId))
 		{
 			return Results.Problem("This hero is already in favourites.", statusCode: StatusCodes.Status409Conflict);
