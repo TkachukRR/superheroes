@@ -1,0 +1,141 @@
+# Roadmap: real backend for Superheroes
+
+Goal: replace the `localStorage` emulation with a real ASP.NET Core API, PostgreSQL and JWT auth, hosted for free with no payment card. Decisions: [ADR 0005](adr/0005-dotnet-api-backend.md) (stack), [0006](adr/0006-free-hosting-render-neon.md) (hosting and database), [0007](adr/0007-jwt-authentication.md) (auth), [0008](adr/0008-cold-start-warm-up.md) (cold start), [0009](adr/0009-superhero-api-proxy.md) (SuperHero API proxy).
+
+Rules for every stage:
+
+- One stage = one PR to `master` (a large stage may be split). Claude opens it; **Roman reviews and merges**.
+- No secret is ever committed: real values live only in local `.env` (git-ignored), Render environment variables and GitHub Secrets. The repo has `.env.example` files with placeholders. gitleaks must stay green.
+- Every PR passes the existing checks (lint, format, Angular tests with the 90% coverage gate, build) plus the new .NET job.
+- The live demo keeps working after every merge.
+
+---
+
+## Stage 1. API: login + hero collection, Docker, docker compose (local only)
+
+**Claude does**
+
+- `api/` with an ASP.NET Core (.NET 10) Minimal API, EF Core + Npgsql, first migration (`users`, `favourite_heroes`, `powerups`, `battles`).
+- Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`; `GET/POST/DELETE /api/me/favourites`, `PUT /api/me/selected-hero`, `GET /api/me/powerups`, `GET/POST /api/me/battles`; `GET /api/heroes/search/{name}`, `GET /api/heroes/{id}` (proxy with cache); `GET /health`, `GET /health/ready`.
+- Password hashing, JWT with `token_version`, rate limit on `/api/auth/*`, CORS from config, OpenAPI document in Development.
+- Multi-stage `api/Dockerfile` (non-root), `docker-compose.yml` (api + postgres with a named volume), `api/.env.example`.
+- xUnit integration tests (WebApplicationFactory + Testcontainers Postgres); a `dotnet` job in `ci.yml`.
+- README "Run the API locally" section; `AGENTS.md` scope updated (backend now allowed).
+
+**Roman does**
+
+- Installs Docker Desktop and the .NET 10 SDK on the Mac (if not yet).
+- Copies `api/.env.example` to `api/.env`, puts in his SuperHero API token and any random JWT key (the README gives a one-line command to generate it).
+- Approves the new NuGet dependencies in the PR (AGENTS.md rule 3).
+
+**Acceptance criteria**
+
+- `docker compose up --build` starts both containers from a clean checkout; `GET http://localhost:8080/health/ready` returns 200.
+- Register → login returns a JWT; `GET /api/me` with it returns 200, without it 401.
+- After `POST /api/auth/logout` the old token gets 401.
+- The same email cannot register twice (409); a bad email or short password gets 400 with a reason.
+- The 6th login attempt within a minute from one IP gets 429.
+- Passwords in the `users` table are hashes, not plain text (checked with `psql`).
+- `docker compose down && docker compose up` keeps the data (volume).
+- Hero search through `/api/heroes/search/batman` works and the second call is served from cache (no upstream request in the log).
+- `dotnet test` green locally and in CI; no secrets in the diff (gitleaks green).
+
+**How Roman checks it**: run the commands above, or open the OpenAPI page in Development and click through the endpoints.
+
+---
+
+## Stage 2. Front end on the API: real login, real logout, guards
+
+**Claude does**
+
+- `environment.apiBaseUrl` (`http://localhost:8080` in development); `superHeroApiToken` removed from `environment*.ts`.
+- `AuthService` on the API; JWT in `sessionStorage`; `HttpInterceptor` adds the header and sends 401 to `/login`.
+- Login page: real form with the validators turned back on, register mode, "Try the demo" button; the auto-registration of `111/111` is removed.
+- Log out: calls the API, clears the token, navigates to `/login`.
+- `authGuard` on every protected route, including `/user/search`, `/user/info/*`, `/hero-info/:heroName`, `/battle`.
+- Favourites, selected hero, power-ups and battle history read and write through the API; `LocalStorageService` user store removed.
+- Warm-up call to `/health/ready` on app start and the "waking up the server" status line (ADR 0008).
+- Unit tests updated (coverage gate stays at 90%); README Features and the Problems & solutions table updated; ADR 0004 marked superseded.
+
+**Roman does**
+
+- Runs the API with `docker compose up` and the front end with `npm start`, clicks through.
+
+**Acceptance criteria**
+
+- Nothing user-related is in `localStorage` any more (DevTools → Application is empty except the token in `sessionStorage`).
+- Wrong password shows an error; a new account can register and sign in.
+- After Log out, opening `/user/info/heroes`, `/user/search`, `/battle` or `/hero-info/...` by URL goes to `/login`.
+- Favourites, selected hero, power-ups and battle history survive a page reload and a sign-in from another browser.
+- The built bundle contains no SuperHero API token (`grep` over `dist/` finds nothing).
+- With the API stopped, the login page shows the waking-up/unavailable message instead of hanging silently.
+- All existing checks green.
+
+---
+
+## Stage 3. Deploy: Render + Neon + GitHub Pages
+
+**Claude does**
+
+- `render.yaml` (Blueprint: Docker web service, root `api/`, Frankfurt, free plan, health check `/health`), or step-by-step settings if Roman prefers the dashboard.
+- EF Core migrations applied on API start (safe for a single instance).
+- `deploy.yml`: `API_BASE_URL` repository variable written into `environment.ts`; the `SUPERHERO_API_TOKEN` secret is no longer used by Pages.
+- Measures cold and warm start (5 + 5 calls to `/health/ready` after ≥15 min idle) and writes the numbers into ADR 0006 and the README.
+
+**Roman does** (only he can create accounts; none needs a card)
+
+1. Neon: sign up with GitHub, create project `superheroes` in AWS Frankfurt, copy the connection string.
+2. Render: sign up with GitHub, connect the `superheroes` repo, create the service from the Blueprint (or by the steps Claude gives).
+3. In Render → Environment, set `ConnectionStrings__Default` (Neon), `Jwt__SigningKey` (new random key, not the local one), `SuperHero__Token` (new token if possible, ADR 0009), `Cors__AllowedOrigins=https://tkachukrr.github.io`.
+4. In GitHub → Settings → Secrets and variables → Actions → Variables, add `API_BASE_URL` = the Render URL. After the deploy works, delete the `SUPERHERO_API_TOKEN` secret.
+5. Merges the PR and opens the live demo.
+
+**Acceptance criteria**
+
+- `https://<service>.onrender.com/health/ready` returns 200.
+- The live demo on GitHub Pages registers, signs in, saves favourites, logs out; data persists in Neon.
+- A request from another origin is refused by CORS.
+- After ≥15 min idle the first visit shows the waking-up message and works when the API is up; measured cold/warm times are in ADR 0006 and the README.
+- No secret value appears in the repo, the Actions logs or the bundle.
+- Render and Neon dashboards show the free plan and no payment method.
+
+---
+
+## Stage 4. Progression and leaderboard
+
+**Claude does**
+
+- Battles are resolved **on the server** (`POST /api/battles` with the chosen hero and power-ups; the server picks the opponent, adds the random bonus, saves the result). Otherwise a leaderboard could be faked from the browser.
+- XP per battle (more for a win), levels from XP, power-up rewards decided by the server.
+- `GET /api/leaderboard` (top 10 by XP; public: display name, level, wins, no emails); a leaderboard page in Angular; level shown in the header.
+- Migration for the new columns; tests for battle rules and XP.
+
+**Roman does**
+
+- Agrees the rules first (XP per win/loss, level thresholds, what is shown publicly). Claude proposes them in the PR description before coding.
+
+**Acceptance criteria**
+
+- Sending a fake "win" from DevTools does not change XP (only server-resolved battles count).
+- XP and level update after each battle and survive reload.
+- The leaderboard shows the top 10, no emails, and works signed out (or signed in only, as agreed).
+- Tests cover win/loss XP, level thresholds and power-up spending.
+
+---
+
+## Stage 5. README and CV
+
+**Claude does**
+
+- README: architecture diagram (Pages → Render API → Neon / SuperHero API), how to run everything locally, the honest free-tier note, updated Problems & solutions, new screenshot.
+- Proposes the CV line for the `superheroes` project in chat first (no invented facts; text agreed before any edit of `00-Resume`), then a PR to `00-Resume` and a new PDF export on Roman's Mac.
+
+**Roman does**
+
+- Approves the CV text, merges, exports the PDF.
+
+**Acceptance criteria**
+
+- A new developer can run the full stack from the README with `docker compose up` + `npm start`.
+- README facts match the code and the measured numbers.
+- The CV links to the live demo and the repo and states only what was built.
