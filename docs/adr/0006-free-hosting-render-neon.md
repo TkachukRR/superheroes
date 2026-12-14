@@ -33,6 +33,16 @@ We need a host that runs a Docker container with the .NET API and a PostgreSQL d
 
 Stays on **GitHub Pages** (current `deploy.yml`), free, no change of host. Only the API base URL is added at build time.
 
+### Front end and API on one server?
+
+Also free: the API could serve the built Angular app from `wwwroot` in the same Render service. Rejected for this demo:
+
+- the whole service sleeps, so after idle the visitor sees Render's loading page for about a minute instead of the app; on Pages the app opens at once and shows a "waking up" message ([ADR 0008](0008-cold-start-warm-up.md));
+- the Lighthouse scores in the README (performance 97–98) would not hold on a cold start;
+- the front end would go down with the API (crash, or free hours used up).
+
+What it would give: one origin (no CORS, JWT could be an httpOnly cookie) and one deploy. A separate Render static site does not help with cookies: `onrender.com` is on the Public Suffix List, so two subdomains are still different sites; that needs a custom domain, which is not free.
+
 ## Decision
 
 - API: Render free web service, Docker runtime, region Frankfurt, deployed from `master` (Render builds the `api/Dockerfile`).
