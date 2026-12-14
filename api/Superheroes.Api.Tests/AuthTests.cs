@@ -101,6 +101,14 @@ public class AuthTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task A_password_longer_than_allowed_is_rejected_without_checking()
+	{
+		var response = await factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = ApiFactory.NewEmail(), password = new string('x', 129) });
+
+		Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+	}
+
+	[Fact]
 	public async Task Passwords_are_stored_as_hashes()
 	{
 		var email = ApiFactory.NewEmail();

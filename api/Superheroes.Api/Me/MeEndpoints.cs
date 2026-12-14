@@ -12,7 +12,7 @@ public record PowerupDto(string PowerName, string Title, int AddPowerfull, int Q
 public record AddPowerupRequest(string? PowerName, string? Title, int AddPowerfull);
 public record UsePowerupRequest(string? PowerName);
 public record BattleDto(int Id, string HeroId, string HeroName, string OpponentName, bool Win, DateTimeOffset FoughtAt);
-public record AddBattleRequest(string? HeroId, string? HeroName, string? OpponentName, bool Win);
+public record AddBattleRequest(string? HeroId, string? HeroName, string? OpponentName, bool? Win);
 
 /// <summary>The signed-in user's profile, favourite heroes, power-ups and battle history.</summary>
 public static class MeEndpoints
@@ -81,7 +81,15 @@ public static class MeEndpoints
 		}
 
 		db.FavouriteHeroes.Add(new FavouriteHero { UserId = userId, HeroId = heroId, Data = data, AddedAt = time.GetUtcNow() });
-		await db.SaveChangesAsync();
+		try
+		{
+			await db.SaveChangesAsync();
+		}
+		catch (DbUpdateException)
+		{
+			// The same hero added twice at the same moment: the primary key wins.
+			return Results.Problem("This hero is already in favourites.", statusCode: StatusCodes.Status409Conflict);
+		}
 
 		return Results.Created($"/api/me/favourites/{heroId}", JsonNode.Parse(data));
 	}
@@ -137,15 +145,18 @@ public static class MeEndpoints
 			});
 		}
 
+		// One atomic upsert, so two rewards at the same moment both count.
 		var userId = context.User.UserId();
-		var powerup = await db.Powerups.FindAsync(userId, request.PowerName, title);
-		if (powerup is null)
-		{
-			powerup = new Powerup { UserId = userId, PowerName = request.PowerName!, Title = title, AddPowerfull = request.AddPowerfull };
-			db.Powerups.Add(powerup);
-		}
-		powerup.Quantity++;
-		await db.SaveChangesAsync();
+		var powerups = await db.Powerups
+			.FromSql($"""
+				INSERT INTO powerups (user_id, power_name, title, add_powerfull, quantity)
+				VALUES ({userId}, {request.PowerName}, {title}, {request.AddPowerfull}, 1)
+				ON CONFLICT (user_id, power_name, title) DO UPDATE SET quantity = powerups.quantity + 1
+				RETURNING *
+				""")
+			.AsNoTracking()
+			.ToListAsync();
+		var powerup = powerups.Single();
 
 		return Results.Ok(new PowerupDto(powerup.PowerName, powerup.Title, powerup.AddPowerfull, powerup.Quantity));
 	}
@@ -153,18 +164,25 @@ public static class MeEndpoints
 	/// <summary>Spends one power-up of the given stat; the row disappears at 0.</summary>
 	private static async Task<IResult> UsePowerup(HttpContext context, UsePowerupRequest request, AppDbContext db)
 	{
+		// One atomic decrement that never goes below 0, so the same power-up cannot be spent twice.
 		var userId = context.User.UserId();
-		var powerup = await db.Powerups.Where(p => p.UserId == userId && p.PowerName == request.PowerName).OrderBy(p => p.Title).FirstOrDefaultAsync();
-		if (powerup is null)
+		var powerups = await db.Powerups
+			.FromSql($"""
+				UPDATE powerups SET quantity = quantity - 1
+				WHERE (user_id, power_name, title) = (
+					SELECT user_id, power_name, title FROM powerups
+					WHERE user_id = {userId} AND power_name = {request.PowerName} AND quantity > 0
+					ORDER BY title LIMIT 1 FOR UPDATE)
+				RETURNING *
+				""")
+			.AsNoTracking()
+			.ToListAsync();
+		if (powerups.Count == 0)
 		{
 			return Results.NotFound();
 		}
-		powerup.Quantity--;
-		if (powerup.Quantity == 0)
-		{
-			db.Powerups.Remove(powerup);
-		}
-		await db.SaveChangesAsync();
+		var powerup = powerups.Single();
+		await db.Powerups.Where(p => p.UserId == userId && p.Quantity <= 0).ExecuteDeleteAsync();
 
 		return Results.Ok(new PowerupDto(powerup.PowerName, powerup.Title, powerup.AddPowerfull, powerup.Quantity));
 	}
@@ -187,11 +205,11 @@ public static class MeEndpoints
 		var heroId = (request.HeroId ?? "").Trim();
 		var heroName = (request.HeroName ?? "").Trim();
 		var opponentName = (request.OpponentName ?? "").Trim();
-		if (heroId.Length is 0 or > 10 || heroName.Length is 0 or > 100 || opponentName.Length is 0 or > 100)
+		if (heroId.Length is 0 or > 10 || heroName.Length is 0 or > 100 || opponentName.Length is 0 or > 100 || request.Win is null)
 		{
 			return Results.ValidationProblem(new Dictionary<string, string[]>
 			{
-				["battle"] = ["heroId (1–10), heroName and opponentName (1–100 characters) are required."]
+				["battle"] = ["heroId (1–10), heroName and opponentName (1–100 characters) and win are required."]
 			});
 		}
 
@@ -201,7 +219,7 @@ public static class MeEndpoints
 			HeroId = heroId,
 			HeroName = heroName,
 			OpponentName = opponentName,
-			Win = request.Win,
+			Win = request.Win.Value,
 			FoughtAt = time.GetUtcNow()
 		};
 		db.Battles.Add(battle);

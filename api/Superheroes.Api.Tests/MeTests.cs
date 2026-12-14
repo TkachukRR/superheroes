@@ -90,6 +90,43 @@ public class MeTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task Concurrent_rewards_all_count_and_concurrent_spends_never_go_below_zero()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+		var mjolnir = new { powerName = "power", title = "Mjolnir", addPowerfull = 10 };
+
+		var awards = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => client.PostAsJsonAsync("/api/me/powerups", mjolnir)));
+		Assert.All(awards, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+		Assert.Equal(10, (await client.GetFromJsonAsync<PowerupDto[]>("/api/me/powerups"))!.Single().Quantity);
+
+		var spends = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => client.PostAsJsonAsync("/api/me/powerups/use", new { powerName = "power" })));
+		Assert.Equal(10, spends.Count(response => response.StatusCode == HttpStatusCode.OK));
+		Assert.Equal(2, spends.Count(response => response.StatusCode == HttpStatusCode.NotFound));
+		Assert.Empty((await client.GetFromJsonAsync<PowerupDto[]>("/api/me/powerups"))!);
+	}
+
+	[Fact]
+	public async Task Adding_the_same_favourite_concurrently_gives_one_201_and_409s()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => client.PostAsJsonAsync("/api/me/favourites", Hero("70", "Batman"))));
+
+		Assert.Equal(1, responses.Count(response => response.StatusCode == HttpStatusCode.Created));
+		Assert.Equal(4, responses.Count(response => response.StatusCode == HttpStatusCode.Conflict));
+	}
+
+	[Fact]
+	public async Task A_battle_without_win_is_400()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		var response = await client.PostAsJsonAsync("/api/me/battles", new { heroId = "70", heroName = "Batman", opponentName = "Joker" });
+
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+	}
+
+	[Fact]
 	public async Task Battles_are_listed_newest_first()
 	{
 		var client = await factory.CreateSignedInClientAsync();

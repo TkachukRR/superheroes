@@ -8,4 +8,6 @@ public class SuperHeroOptions
 	public string Token { get; set; } = "";
 
 	public TimeSpan CacheDuration { get; set; } = TimeSpan.FromHours(24);
+
+	public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(15);
 }

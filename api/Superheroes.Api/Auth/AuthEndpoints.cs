@@ -86,6 +86,12 @@ public static partial class AuthEndpoints
 
 	private static async Task<IResult> Login(LoginRequest request, AppDbContext db, IPasswordHasher<User> hasher, TokenService tokens)
 	{
+		// A password longer than registration allows cannot match, so it is not hashed at all.
+		if ((request.Password ?? "").Length > MaxPasswordLength)
+		{
+			return WrongCredentials();
+		}
+
 		var email = NormalizeEmail(request.Email ?? "");
 		var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
 		if (user is null || user.Email == DemoUser.Email)

@@ -3,10 +3,11 @@ namespace Superheroes.Api.Heroes;
 public static class HeroEndpoints
 {
 	public const int MaxSearchLength = 50;
+	public const string RateLimitPolicy = "heroes";
 
 	public static void MapHeroEndpoints(this IEndpointRouteBuilder app)
 	{
-		var heroes = app.MapGroup("/api/heroes").WithTags("Heroes").RequireAuthorization();
+		var heroes = app.MapGroup("/api/heroes").WithTags("Heroes").RequireAuthorization().RequireRateLimiting(RateLimitPolicy);
 
 		heroes.MapGet("/search/{name}", async (string name, SuperHeroClient client, CancellationToken ct) =>
 		{

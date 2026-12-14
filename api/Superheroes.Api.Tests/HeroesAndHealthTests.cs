@@ -56,6 +56,27 @@ public class HeroesAndHealthTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task An_upstream_timeout_is_502()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+		factory.SuperHero.Delay = TimeSpan.FromSeconds(5);
+
+		Assert.Equal(HttpStatusCode.BadGateway, (await client.GetAsync("/api/heroes/search/robin")).StatusCode);
+	}
+
+	[Fact]
+	public async Task Hero_requests_are_rate_limited()
+	{
+		await using var limited = new ApiFactory(postgres, heroesPermitPerMinute: 2);
+		var client = await limited.CreateSignedInClientAsync();
+
+		await client.GetAsync("/api/heroes/search/batman");
+		await client.GetAsync("/api/heroes/search/batman");
+
+		Assert.Equal(HttpStatusCode.TooManyRequests, (await client.GetAsync("/api/heroes/search/batman")).StatusCode);
+	}
+
+	[Fact]
 	public async Task Heroes_need_a_token()
 	{
 		Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/heroes/search/batman")).StatusCode);

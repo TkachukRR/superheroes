@@ -43,6 +43,11 @@ public class SuperHeroClient(HttpClient http, IMemoryCache cache, IOptions<Super
 		{
 			throw new UpstreamUnavailableException("SuperHero API is not reachable.", e);
 		}
+		catch (TaskCanceledException e) when (!ct.IsCancellationRequested)
+		{
+			// HttpClient's own timeout, not the caller going away.
+			throw new UpstreamUnavailableException("SuperHero API did not answer in time.", e);
+		}
 
 		if (IsSuccess(body))
 		{

@@ -29,7 +29,8 @@ builder.Services.Configure<SuperHeroOptions>(config.GetSection("SuperHero"));
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddMemoryCache();
-builder.Services.AddHttpClient<SuperHeroClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient<SuperHeroClient>((services, client) =>
+	client.Timeout = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SuperHeroOptions>>().Value.Timeout);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
@@ -68,6 +69,8 @@ builder.Services.AddAuthorization();
 
 // Login, register and demo: a few attempts per minute per client IP.
 var authPermitPerMinute = config.GetValue("RateLimit:AuthPermitPerMinute", 5);
+// Hero search and details: caps how fast one client can spend the server's SuperHero API quota.
+var heroesPermitPerMinute = config.GetValue("RateLimit:HeroesPermitPerMinute", 30);
 builder.Services.AddRateLimiter(options =>
 {
 	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -75,6 +78,10 @@ builder.Services.AddRateLimiter(options =>
 		RateLimitPartition.GetFixedWindowLimiter(
 			context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
 			_ => new FixedWindowRateLimiterOptions { PermitLimit = authPermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
+	options.AddPolicy(HeroEndpoints.RateLimitPolicy, context =>
+		RateLimitPartition.GetFixedWindowLimiter(
+			context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+			_ => new FixedWindowRateLimiterOptions { PermitLimit = heroesPermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var allowedOrigins = (config["Cors:AllowedOrigins"] ?? "http://localhost:4200")

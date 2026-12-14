@@ -29,7 +29,7 @@ public class ApiCollection : ICollectionFixture<PostgresFixture>
 }
 
 /// <summary>The API with a real database and a fake SuperHero API.</summary>
-public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000, bool trustForwardedHeaders = false)
+public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000, bool trustForwardedHeaders = false, int heroesPermitPerMinute = 1000)
 	: WebApplicationFactory<Program>
 {
 	public FakeSuperHeroHandler SuperHero { get; } = new();
@@ -42,6 +42,8 @@ public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000
 		builder.UseSetting("SuperHero:Token", "test-token");
 		builder.UseSetting("SuperHero:BaseUrl", "https://superhero.test");
 		builder.UseSetting("RateLimit:AuthPermitPerMinute", authPermitPerMinute.ToString());
+		builder.UseSetting("RateLimit:HeroesPermitPerMinute", heroesPermitPerMinute.ToString());
+		builder.UseSetting("SuperHero:Timeout", "00:00:01");
 		builder.UseSetting("Proxy:TrustForwardedHeaders", trustForwardedHeaders.ToString());
 		builder.UseSetting("Cors:AllowedOrigins", "https://tkachukrr.github.io");
 		builder.ConfigureServices(services =>
@@ -67,9 +69,11 @@ public class FakeSuperHeroHandler : HttpMessageHandler
 {
 	public List<string> Requests { get; } = [];
 	public HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
+	public TimeSpan Delay { get; set; } = TimeSpan.Zero;
 
-	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
+		await Task.Delay(Delay, cancellationToken);
 		var path = request.RequestUri!.AbsolutePath;
 		lock (Requests)
 		{
@@ -81,6 +85,6 @@ public class FakeSuperHeroHandler : HttpMessageHandler
 				? """{"response":"success","results-for":"batman","results":[{"id":"70","name":"Batman"}]}"""
 				: """{"response":"success","id":"70","name":"Batman"}""";
 
-		return Task.FromResult(new HttpResponseMessage(StatusCode) { Content = new StringContent(body) });
+		return new HttpResponseMessage(StatusCode) { Content = new StringContent(body) };
 	}
 }
