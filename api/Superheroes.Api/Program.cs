@@ -13,6 +13,9 @@ using Superheroes.Api.Me;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
+// The largest body the API takes is one hero (≤16 KB); anything far bigger is refused before parsing.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 64 * 1024);
+
 // Every secret comes from configuration (environment variables in Docker and on Render).
 var connectionString = config.GetConnectionString("Default")
 	?? throw new InvalidOperationException("Set ConnectionStrings__Default.");

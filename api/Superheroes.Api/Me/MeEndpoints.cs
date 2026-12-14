@@ -22,6 +22,9 @@ public static class MeEndpoints
 
 	public const int MaxHeroJsonBytes = 16 * 1024;
 
+	/// <summary>Only the newest battles are kept, so one account cannot grow the table without limit.</summary>
+	public const int MaxBattlesPerUser = 100;
+
 	public static void MapMeEndpoints(this IEndpointRouteBuilder app)
 	{
 		var me = app.MapGroup("/api/me").WithTags("Me").RequireAuthorization();
@@ -111,12 +114,18 @@ public static class MeEndpoints
 
 	private static async Task<IResult> SelectHero(HttpContext context, SelectHeroRequest request, AppDbContext db)
 	{
+		// One statement: the favourite row is locked (FOR SHARE) until the selection is saved,
+		// so a concurrent removal waits and then clears the selection.
 		var userId = context.User.UserId();
-		if (!await db.FavouriteHeroes.AnyAsync(h => h.UserId == userId && h.HeroId == request.HeroId))
+		var updated = await db.Database.ExecuteSqlAsync($"""
+			UPDATE users SET selected_hero_id = {request.HeroId}
+			WHERE id = {userId}
+				AND EXISTS (SELECT 1 FROM favourite_heroes WHERE user_id = {userId} AND hero_id = {request.HeroId} FOR SHARE)
+			""");
+		if (updated == 0)
 		{
 			return Results.ValidationProblem(new Dictionary<string, string[]> { ["heroId"] = ["Only a favourite hero can be selected."] });
 		}
-		await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SelectedHeroId, request.HeroId));
 
 		return Results.NoContent();
 	}
@@ -193,6 +202,8 @@ public static class MeEndpoints
 		var battles = await db.Battles
 			.Where(b => b.UserId == userId)
 			.OrderByDescending(b => b.FoughtAt)
+			.ThenByDescending(b => b.Id)
+			.Take(MaxBattlesPerUser)
 			.Select(b => new BattleDto(b.Id, b.HeroId, b.HeroName, b.OpponentName, b.Win, b.FoughtAt))
 			.ToListAsync();
 
@@ -224,6 +235,12 @@ public static class MeEndpoints
 		};
 		db.Battles.Add(battle);
 		await db.SaveChangesAsync();
+		await db.Battles
+			.Where(b => b.UserId == battle.UserId)
+			.OrderByDescending(b => b.FoughtAt)
+			.ThenByDescending(b => b.Id)
+			.Skip(MaxBattlesPerUser)
+			.ExecuteDeleteAsync();
 
 		return Results.Created(
 			"/api/me/battles",

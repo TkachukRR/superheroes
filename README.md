@@ -109,6 +109,7 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 | `GET /health`, `GET /health/ready` | – | Process is up / database answers too |
 
 - `/api/auth/register`, `/login` and `/demo` together allow 5 requests per minute per client IP; the next one gets 429.
+- Request bodies over 64 KB get 413; only the newest 100 battles per user are kept.
 - `/api/heroes/*` allows 30 requests per minute per client IP, so one visitor cannot use up the server's SuperHero API quota; an upstream error or timeout (15 s) is a 502.
 - Passwords are hashed with ASP.NET Core Identity's `PasswordHasher` (PBKDF2). Every token carries the user's token version; logout increments it, so old tokens get 401.
 - Secrets come only from environment variables (`api/.env` locally, git-ignored). The API refuses to start without `ConnectionStrings__Default` and a `Jwt__SigningKey` of at least 32 bytes.

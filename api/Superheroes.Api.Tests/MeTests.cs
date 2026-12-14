@@ -127,6 +127,39 @@ public class MeTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task Only_the_newest_battles_are_kept()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		for (var i = 0; i < MeEndpoints.MaxBattlesPerUser + 3; i++)
+		{
+			await client.PostAsJsonAsync("/api/me/battles", new { heroId = "70", heroName = "Batman", opponentName = $"Villain {i}", win = true });
+		}
+
+		var battles = await client.GetFromJsonAsync<BattleDto[]>("/api/me/battles");
+		Assert.NotNull(battles);
+		Assert.Equal(MeEndpoints.MaxBattlesPerUser, battles.Length);
+		Assert.Equal($"Villain {MeEndpoints.MaxBattlesPerUser + 2}", battles[0].OpponentName);
+		Assert.DoesNotContain(battles, b => b.OpponentName == "Villain 0");
+	}
+
+	[Fact]
+	public async Task Selecting_and_removing_a_hero_at_the_same_time_never_leaves_a_removed_hero_selected()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		for (var i = 0; i < 10; i++)
+		{
+			await client.PostAsJsonAsync("/api/me/favourites", Hero("70", "Batman"));
+			await Task.WhenAll(
+				client.PutAsJsonAsync("/api/me/selected-hero", new { heroId = "70" }),
+				client.DeleteAsync("/api/me/favourites/70"));
+
+			Assert.Null((await client.GetFromJsonAsync<MeResponse>("/api/me"))!.SelectedHeroId);
+		}
+	}
+
+	[Fact]
 	public async Task Battles_are_listed_newest_first()
 	{
 		var client = await factory.CreateSignedInClientAsync();
