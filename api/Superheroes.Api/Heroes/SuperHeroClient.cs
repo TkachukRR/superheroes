@@ -70,7 +70,12 @@ public class SuperHeroClient(HttpClient http, IMemoryCache cache, IOptions<Super
 
 		if (success)
 		{
-			cache.Set(cacheKey, body, options.Value.CacheDuration);
+			// When the cache is full, new answers are simply not cached until old ones expire.
+			cache.Set(cacheKey, body, new MemoryCacheEntryOptions
+			{
+				AbsoluteExpirationRelativeToNow = options.Value.CacheDuration,
+				Size = body.Length
+			});
 		}
 
 		return body;

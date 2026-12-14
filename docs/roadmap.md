@@ -51,7 +51,7 @@ Rules for every stage:
 
 - `render.yaml` (Blueprint: Docker web service, root `api/`, Frankfurt, free plan, health check `/health`), or step-by-step settings if Roman prefers the dashboard.
 - EF Core migrations applied on API start (safe for a single instance).
-- Forwarded headers (`X-Forwarded-For` from Render's proxy) so the rate limiter sees the visitor's IP, not the proxy's.
+- Forwarded headers so the rate limiter sees the visitor's IP, not the proxy's. On Render this is `True-Client-IP`, not the last `X-Forwarded-For` hop (see ADR 0007).
 - The front end is not changed in this stage, so the live demo keeps working as it is.
 - Measures cold and warm start (5 + 5 calls to `/health/ready` after ≥15 min idle) and writes the numbers into ADR 0006 and the README.
 
@@ -153,7 +153,7 @@ Rules for every stage:
 
 Found in the audit of the stage 1 PR and left for later stages on purpose:
 
-- **Stage 2:** check on Render that the last `X-Forwarded-For` hop is the visitor's IP (`ForwardLimit = 1`); set a `SizeLimit` on the in-memory hero cache (free Render has 512 MB); add `Retry-After` and a ProblemDetails body to 429 answers.
+- **Stage 2:** done in the stage 2 PR: client IP from `True-Client-IP` (the last `X-Forwarded-For` hop on Render is a Cloudflare address), `SizeLimit` on the hero cache, `Retry-After` and a ProblemDetails body on 429 answers.
 - **Stage 3:** validation errors keyed by field everywhere (`heroId`, `title`, …, not one `hero`/`battle`/`powerup` key), so the front end can show them next to the inputs; one helper for validation problems; one constant for the hero id range; validate `heroId` as a number in `POST /api/me/battles` too.
 - **Stage 4:** the 50-favourites cap can be passed by 1–2 with parallel requests (make it atomic if it matters); rename `add_powerfull` (a typo carried over from the front end) while the data is still small.
 - **CI, any stage:** `dotnet format --verify-no-changes`, NuGet lock files with `--locked-mode`, a coverage gate for the API like the front end's 90%.

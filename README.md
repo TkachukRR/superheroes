@@ -105,14 +105,15 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 | `PUT /api/me/selected-hero` | JWT | `{ heroId }`, must be a favourite |
 | `GET / POST /api/me/powerups`, `POST /api/me/powerups/use` | JWT | Power-ups: add one, spend one (only the six power-ups of the game, +10 each) |
 | `GET / POST /api/me/battles` | JWT | Battle history, newest first |
-| `GET /api/heroes/search/{name}`, `GET /api/heroes/{id}` | JWT | SuperHero API through the server, with the server's token; successful answers cached for 24 h |
+| `GET /api/heroes/search/{name}`, `GET /api/heroes/{id}` | JWT | SuperHero API through the server, with the server's token; successful answers cached for 24 h (cache capped at about 32 MB) |
 | `GET /health`, `GET /health/ready` | – | Process is up / database answers too |
 
-- `/api/auth/register`, `/login` and `/demo` together allow 5 requests per minute per client IP; the next one gets 429.
+- `/api/auth/register`, `/login` and `/demo` together allow 5 requests per minute per client IP; the next one gets 429 with a `Retry-After` header.
 - Request bodies over 64 KB get 413. A user keeps at most 50 favourites (hero ids 1–1000, hero JSON ≤16 KB) and the newest 100 battles.
 - `/api/heroes/*` allows 30 requests per minute per client IP, so one visitor cannot use up the server's SuperHero API quota; an upstream error or timeout (15 s) is a 502.
 - Passwords are hashed with ASP.NET Core Identity's `PasswordHasher` (PBKDF2). Every token carries the user's token version; logout increments it, so old tokens get 401.
 - Secrets come only from environment variables (`api/.env` locally, git-ignored). The API refuses to start without `ConnectionStrings__Default` and a `Jwt__SigningKey` of at least 32 bytes.
+- Deploy (stage 2, in progress): [`render.yaml`](render.yaml) is a Render Blueprint for a free Docker web service in Frankfurt; the database is Neon Free. Render asks for `ConnectionStrings__Default` and `SuperHero__Token` when the Blueprint is created and generates `Jwt__SigningKey` itself. Behind Render the client IP for rate limits comes from the `True-Client-IP` header (`Proxy__ClientIpHeader`).
 
 ## Routes
 

@@ -31,7 +31,10 @@ builder.Services.Configure<JwtOptions>(config.GetSection("Jwt"));
 builder.Services.Configure<SuperHeroOptions>(config.GetSection("SuperHero"));
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
-builder.Services.AddMemoryCache();
+// The cache holds SuperHero API answers only. Each entry's size is its length in characters,
+// so the limit keeps the cache well inside the 512 MB of a free Render instance.
+builder.Services.AddMemoryCache(cache =>
+	cache.SizeLimit = config.GetValue("SuperHero:CacheSizeLimit", SuperHeroOptions.DefaultCacheSizeLimit));
 // The request URL holds the SuperHero API token, so HttpClient's own request logging is removed
 // (it would log the URL at Information). SuperHeroClient logs the path only.
 builder.Services
@@ -81,6 +84,18 @@ var heroesPermitPerMinute = config.GetValue("RateLimit:HeroesPermitPerMinute", 3
 builder.Services.AddRateLimiter(options =>
 {
 	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+	// Tell the client when to try again, in the same ProblemDetails shape as the other errors.
+	options.OnRejected = async (context, ct) =>
+	{
+		var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait)
+			? (int)Math.Ceiling(wait.TotalSeconds)
+			: 60;
+		context.HttpContext.Response.Headers.RetryAfter = retryAfter.ToString(System.Globalization.CultureInfo.InvariantCulture);
+		await Results.Problem(
+				$"Too many requests. Try again in {retryAfter} s.",
+				statusCode: StatusCodes.Status429TooManyRequests)
+			.ExecuteAsync(context.HttpContext);
+	};
 	options.AddPolicy(AuthEndpoints.RateLimitPolicy, context =>
 		RateLimitPartition.GetFixedWindowLimiter(
 			context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -96,14 +111,18 @@ var allowedOrigins = (config["Cors:AllowedOrigins"] ?? "http://localhost:4200")
 builder.Services.AddCors(options =>
 	options.AddDefaultPolicy(policy => policy.WithOrigins(allowedOrigins).WithHeaders("Authorization", "Content-Type").WithMethods("GET", "POST", "PUT", "DELETE")));
 
-// Behind Render's proxy every request comes from the proxy. Trust the last X-Forwarded-For hop
-// (the one the proxy added), so rate limits are per visitor. Off by default: without a proxy
+// Behind Render every request comes from its proxy. Render (through Cloudflare) puts the visitor's
+// IP into True-Client-IP and overwrites any value the client sent, while X-Forwarded-For keeps
+// client-supplied entries and adds Cloudflare hops. So the API reads the client IP from the header
+// named in Proxy:ClientIpHeader, and rate limits are per visitor. Off by default: without a proxy
 // in front, a client could fake the header.
-if (config.GetValue("Proxy:TrustForwardedHeaders", false))
+var clientIpHeader = config["Proxy:ClientIpHeader"];
+if (!string.IsNullOrWhiteSpace(clientIpHeader))
 {
 	builder.Services.Configure<ForwardedHeadersOptions>(options =>
 	{
-		options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+		options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+		options.ForwardedForHeaderName = clientIpHeader;
 		options.ForwardLimit = 1;
 		options.KnownIPNetworks.Clear();
 		options.KnownProxies.Clear();
@@ -127,7 +146,7 @@ using (var scope = app.Services.CreateScope())
 	await DemoUser.ResetAsync(db, app.Services.GetRequiredService<TimeProvider>());
 }
 
-if (config.GetValue("Proxy:TrustForwardedHeaders", false))
+if (!string.IsNullOrWhiteSpace(clientIpHeader))
 {
 	app.UseForwardedHeaders();
 }
