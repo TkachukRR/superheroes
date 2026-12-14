@@ -99,3 +99,20 @@
 	left: 50%;
 	transform: translate(-50%, -50%);
 }
+
+// Scale the battle screen down so names, VS and powerups stay on a phone screen.
+@media (max-width: 768px) {
+	.battle__span {
+		font-size: 96px;
+	}
+
+	.button__fight {
+		width: 40%;
+		font-size: 24px;
+	}
+
+	.powerups__list {
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+}
