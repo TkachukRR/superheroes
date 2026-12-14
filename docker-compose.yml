@@ -1,0 +1,33 @@
+# Local development: the API and PostgreSQL. Secrets come from api/.env (copy api/.env.example).
+#   docker compose up --build    then open http://localhost:8080/health/ready
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: superheroes
+      POSTGRES_USER: superheroes
+      # Local-only database password; the deployed database has its own.
+      POSTGRES_PASSWORD: superheroes-local
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U superheroes -d superheroes']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: ./api
+    env_file: ./api/.env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=db;Database=superheroes;Username=superheroes;Password=superheroes-local
+      Cors__AllowedOrigins: http://localhost:4200
+    ports:
+      - '8080:8080'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

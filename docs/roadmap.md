@@ -18,8 +18,9 @@ Rules for every stage:
 - `api/` with an ASP.NET Core (.NET 10) Minimal API, EF Core + Npgsql, first migration (`users`, `favourite_heroes`, `powerups`, `battles`).
 - Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`; `GET/POST/DELETE /api/me/favourites`, `PUT /api/me/selected-hero`, `GET /api/me/powerups`, `GET/POST /api/me/battles`; `GET /api/heroes/search/{name}`, `GET /api/heroes/{id}` (proxy with cache); `GET /health`, `GET /health/ready`.
 - Password hashing, JWT with `token_version`, rate limit on `/api/auth/*`, CORS from config, OpenAPI document in Development.
+- `POST /api/auth/demo` for the shared demo account; `POST /api/me/powerups` and `POST /api/me/powerups/use` so the front end can keep its current power-up rules until stage 4.
 - Multi-stage `api/Dockerfile` (non-root), `docker-compose.yml` (api + postgres with a named volume), `api/.env.example`.
-- xUnit integration tests (WebApplicationFactory + Testcontainers Postgres); a `dotnet` job in `ci.yml`.
+- xUnit integration tests (WebApplicationFactory + Testcontainers Postgres); an `api` job in `ci.yml`.
 - README "Run the API locally" section; `AGENTS.md` scope updated (backend now allowed).
 
 **Roman does**
@@ -34,13 +35,13 @@ Rules for every stage:
 - Register → login returns a JWT; `GET /api/me` with it returns 200, without it 401.
 - After `POST /api/auth/logout` the old token gets 401.
 - The same email cannot register twice (409); a bad email or short password gets 400 with a reason.
-- The 6th login attempt within a minute from one IP gets 429.
+- The 6th request to `/api/auth/*` (register, login, demo together) within a minute from one IP gets 429.
 - Passwords in the `users` table are hashes, not plain text (checked with `psql`).
 - `docker compose down && docker compose up` keeps the data (volume).
 - Hero search through `/api/heroes/search/batman` works and the second call is served from cache (no upstream request in the log).
 - `dotnet test` green locally and in CI; no secrets in the diff (gitleaks green).
 
-**How Roman checks it**: run the commands above, or open the OpenAPI page in Development and click through the endpoints.
+**How Roman checks it**: run the commands from the README section "API" with `curl`; the OpenAPI document is at `/openapi/v1.json`.
 
 ---
 
@@ -145,3 +146,15 @@ Rules for every stage:
 - A new developer can run the full stack from the README with `docker compose up` + `npm start`.
 - README facts match the code and the measured numbers.
 - The CV links to the live demo and the repo and states only what was built.
+
+---
+
+## Deferred findings from the stage 1 review
+
+Found in the audit of the stage 1 PR and left for later stages on purpose:
+
+- **Stage 2:** check on Render that the last `X-Forwarded-For` hop is the visitor's IP (`ForwardLimit = 1`); set a `SizeLimit` on the in-memory hero cache (free Render has 512 MB); add `Retry-After` and a ProblemDetails body to 429 answers.
+- **Stage 3:** validation errors keyed by field everywhere (`heroId`, `title`, …, not one `hero`/`battle`/`powerup` key), so the front end can show them next to the inputs; one helper for validation problems; one constant for the hero id range; validate `heroId` as a number in `POST /api/me/battles` too.
+- **Stage 4:** the 50-favourites cap can be passed by 1–2 with parallel requests (make it atomic if it matters); rename `add_powerfull` (a typo carried over from the front end) while the data is still small.
+- **CI, any stage:** `dotnet format --verify-no-changes`, NuGet lock files with `--locked-mode`, a coverage gate for the API like the front end's 90%.
+- **Low priority:** login for an unknown email answers faster than for a known one (no hashing), but registration's 409 already reveals whether an email exists.

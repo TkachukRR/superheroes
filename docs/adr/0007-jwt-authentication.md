@@ -17,7 +17,8 @@ The front end (`tkachukrr.github.io`) and the API (`*.onrender.com`) are on diff
 - **Logout:** the client deletes the token and navigates to `/login`. The server keeps a `token_version` per user and puts it in the JWT; `POST /api/auth/logout` increments it, so old tokens stop working (one indexed lookup per request; acceptable at demo traffic).
 - **Guards:** `authGuard` goes on every protected route, including the children of `/user`; a 401 from the API sends the user to `/login`.
 - **Abuse limits:** the built-in ASP.NET Core rate limiter on `/api/auth/*` (for example 5 login attempts per minute per IP). On Render every request arrives from Render's proxy, so the API uses the Forwarded Headers middleware and partitions by the client IP from `X-Forwarded-For`; otherwise all visitors would share one budget. Checked on Render in stage 2.
-- **Demo access:** a "Try the demo" button logs into a shared demo account whose credentials are public in the README; its data is reset by the API on startup. Normal registration also works.
+- **Demo access:** a "Try the demo" button logs into a shared demo account; its data is reset by the API on startup. Normal registration also works.
+  - *Update (stage 1):* the demo account has no password at all. `POST /api/auth/demo` returns a token for it, and password login to it is refused, so there are no public credentials. Logout from the demo account does not increment its token version, because that would sign out every visitor; the client just drops its token.
 
 ## Consequences
 
