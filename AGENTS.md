@@ -4,7 +4,7 @@ Rules for every coding agent (Claude Code, Kilo Code, GitHub Copilot) in this re
 
 ## 1. Project
 
-A superhero battle game, a portfolio demo. Heroes come from the public [SuperHero API](https://www.superheroapi.com); users, sessions, favourites, power-ups and battle history live in `localStorage`. Live demo: https://tkachukrr.github.io/superheroes/ (GitHub Pages, deployed from `master`).
+A superhero battle game, a portfolio demo. Heroes come from the public [SuperHero API](https://www.superheroapi.com); users, sessions, favourites, power-ups and battle history live in `localStorage`. A real backend in `api/` (ASP.NET Core, PostgreSQL, Docker) is being added by the stages in [docs/roadmap.md](docs/roadmap.md); the front end switches to it in stage 3. Live demo: https://tkachukrr.github.io/superheroes/ (GitHub Pages, deployed from `master`).
 
 - Angular 22, TypeScript strict, standalone components, zoneless change detection, OnPush, `inject()`, signals, lazy routes (`src/app/app.routes.ts`).
 - Unit tests: Vitest through `ng test` (`@angular/build:unit-test`, jsdom).
@@ -13,7 +13,7 @@ A superhero battle game, a portfolio demo. Heroes come from the public [SuperHer
 
 ## 2. Scope
 
-Keep it a small demo. No SSR, i18n, backend or new runtime dependencies unless the owner asks.
+Keep it a small demo. No SSR, i18n or new runtime dependencies unless the owner asks. The owner asked for the backend in `api/`; follow [docs/roadmap.md](docs/roadmap.md) and the ADRs 0005–0009 for its scope.
 
 ## 3. Workflow
 
@@ -33,13 +33,15 @@ Keep it a small demo. No SSR, i18n, backend or new runtime dependencies unless t
 
 `npm run lint` · `npm run format:check` · `npm test -- --watch=false` · `npm run build`
 
+For changes in `api/`: `cd api && dotnet build && dotnet test` (Docker must be running for the tests).
+
 - Add or update tests for changed behavior.
 - Never skip or weaken a test or a CI check to make it pass.
 - Update the README when features, routes, versions or commands change.
 
 ## 6. Security
 
-Never commit secrets, tokens or `.env` files; never put the API token into `environment.example.ts`. CI runs gitleaks on every push and PR.
+Never commit secrets, tokens or `.env` files; never put the API token into `environment.example.ts` or `api/.env.example`. CI runs gitleaks on every push and PR.
 
 ## 7. Agent roles and independent review
 

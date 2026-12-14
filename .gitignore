@@ -46,3 +46,9 @@ Thumbs.db
 
 # Agent audit reports
 /.local
+
+# API: build output and local secrets (copy api/.env.example)
+/api/**/bin/
+/api/**/obj/
+/api/.env
+/api/**/TestResults/

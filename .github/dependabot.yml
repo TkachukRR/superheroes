@@ -50,3 +50,19 @@ updates:
       actions:
         patterns:
           - '*'
+  - package-ecosystem: nuget
+    directory: /api
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      api:
+        patterns:
+          - '*'
+    # Stay on .NET 10 LTS; a major update (EF Core 11, xUnit 5) is a deliberate change.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

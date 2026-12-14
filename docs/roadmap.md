@@ -18,6 +18,7 @@ Rules for every stage:
 - `api/` with an ASP.NET Core (.NET 10) Minimal API, EF Core + Npgsql, first migration (`users`, `favourite_heroes`, `powerups`, `battles`).
 - Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me`; `GET/POST/DELETE /api/me/favourites`, `PUT /api/me/selected-hero`, `GET /api/me/powerups`, `GET/POST /api/me/battles`; `GET /api/heroes/search/{name}`, `GET /api/heroes/{id}` (proxy with cache); `GET /health`, `GET /health/ready`.
 - Password hashing, JWT with `token_version`, rate limit on `/api/auth/*`, CORS from config, OpenAPI document in Development.
+- `POST /api/auth/demo` for the shared demo account; `POST /api/me/powerups` and `POST /api/me/powerups/use` so the front end can keep its current power-up rules until stage 4.
 - Multi-stage `api/Dockerfile` (non-root), `docker-compose.yml` (api + postgres with a named volume), `api/.env.example`.
 - xUnit integration tests (WebApplicationFactory + Testcontainers Postgres); a `dotnet` job in `ci.yml`.
 - README "Run the API locally" section; `AGENTS.md` scope updated (backend now allowed).
@@ -34,13 +35,13 @@ Rules for every stage:
 - Register → login returns a JWT; `GET /api/me` with it returns 200, without it 401.
 - After `POST /api/auth/logout` the old token gets 401.
 - The same email cannot register twice (409); a bad email or short password gets 400 with a reason.
-- The 6th login attempt within a minute from one IP gets 429.
+- The 6th request to `/api/auth/*` (register, login, demo together) within a minute from one IP gets 429.
 - Passwords in the `users` table are hashes, not plain text (checked with `psql`).
 - `docker compose down && docker compose up` keeps the data (volume).
 - Hero search through `/api/heroes/search/batman` works and the second call is served from cache (no upstream request in the log).
 - `dotnet test` green locally and in CI; no secrets in the diff (gitleaks green).
 
-**How Roman checks it**: run the commands above, or open the OpenAPI page in Development and click through the endpoints.
+**How Roman checks it**: run the commands from the README section "API" with `curl`; the OpenAPI document is at `/openapi/v1.json`.
 
 ---
 

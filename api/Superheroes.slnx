@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Superheroes.Api.Tests/Superheroes.Api.Tests.csproj" />
+  <Project Path="Superheroes.Api/Superheroes.Api.csproj" />
+</Solution>

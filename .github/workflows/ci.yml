@@ -1,7 +1,7 @@
 name: CI
 
-# One job for all checks: every check step still runs when an earlier one
-# fails, so one run reports all failures.
+# Front-end checks run in one job: every check step still runs when an earlier one
+# fails, so one run reports all failures. The API has its own job.
 
 on:
   pull_request:
@@ -71,3 +71,30 @@ jobs:
       - name: Angular production build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
+
+  api:
+    name: API (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: api/global.json
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build (warnings are errors)
+        run: dotnet build --no-restore
+
+      # Integration tests start a real PostgreSQL container through Testcontainers (Docker is on the runner).
+      - name: Test
+        run: dotnet test --no-build
+
+      - name: Docker image builds
+        run: docker build -t superheroes-api .

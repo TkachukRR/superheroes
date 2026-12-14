@@ -63,9 +63,54 @@ npm run audit:lighthouse         # Lighthouse CI on the production build
 
 ## Quality checks in CI
 
+- **API** (`ci.yml`, job `api`): .NET build with warnings as errors, integration tests against PostgreSQL, Docker image build.
 - **Checks** (`ci.yml`): gitleaks, Conventional Commits, ESLint, Prettier, Vitest with the coverage gate (90% statements, functions and lines, 85% branches), production build.
 - **Quality audits** (`quality.yml`): Lighthouse (3 runs; accessibility and best practices at least 0.9) and pa11y (WCAG 2.2 AA with axe and HTML_CodeSniffer) on the production build.
 - Dependabot, monthly and grouped. Kilo and Copilot can audit a PR read-only: `scripts/agents/agent-audit.sh <kilo|copilot> <pr|master>` ([AGENTS.md](AGENTS.md)).
+
+## API (work in progress)
+
+A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The live demo does not use it yet.
+
+| | |
+|---|---|
+| Stack | .NET 10 Minimal API, EF Core 10 + Npgsql, PostgreSQL 17, JWT (HS256, 1 h), Docker |
+| Tests | xUnit v3 integration tests against a real PostgreSQL started by Testcontainers (`dotnet test`) |
+| Code | [`api/`](api) |
+
+### Run it locally
+
+You need Docker Desktop and, for the tests, the .NET 10 SDK.
+
+```bash
+cp api/.env.example api/.env     # then paste your SuperHero API token and a random JWT key
+openssl rand -base64 48          # prints a random key for Jwt__SigningKey
+docker compose up --build        # API on http://localhost:8080, PostgreSQL in a volume
+curl http://localhost:8080/health/ready
+cd api && dotnet test            # integration tests (needs Docker running)
+```
+
+The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development only).
+
+### Endpoints
+
+| Method and path | Auth | What it does |
+|---|---|---|
+| `POST /api/auth/register` | – | `{ email, password, name? }` → `{ token, expiresAt }`. Email syntax is checked, password 8–128 characters, 409 if the email is taken |
+| `POST /api/auth/login` | – | `{ email, password }` → `{ token, expiresAt }`, 401 on a wrong email or password |
+| `POST /api/auth/demo` | – | Token for the shared demo account (no password; its data is reset when the API starts) |
+| `POST /api/auth/logout` | JWT | Revokes all of the user's current tokens |
+| `GET /api/me` | JWT | Id, email, name, selected hero |
+| `GET / POST /api/me/favourites`, `DELETE /api/me/favourites/{heroId}` | JWT | Favourite heroes, stored with the hero data from the SuperHero API |
+| `PUT /api/me/selected-hero` | JWT | `{ heroId }`, must be a favourite |
+| `GET / POST /api/me/powerups`, `POST /api/me/powerups/use` | JWT | Power-ups: add one, spend one |
+| `GET / POST /api/me/battles` | JWT | Battle history, newest first |
+| `GET /api/heroes/search/{name}`, `GET /api/heroes/{id}` | JWT | SuperHero API through the server, with the server's token; successful answers cached for 24 h |
+| `GET /health`, `GET /health/ready` | – | Process is up / database answers too |
+
+- `/api/auth/register`, `/login` and `/demo` together allow 5 requests per minute per client IP; the next one gets 429.
+- Passwords are hashed with ASP.NET Core Identity's `PasswordHasher` (PBKDF2). Every token carries the user's token version; logout increments it, so old tokens get 401.
+- Secrets come only from environment variables (`api/.env` locally, git-ignored). The API refuses to start without `ConnectionStrings__Default` and a `Jwt__SigningKey` of at least 32 bytes.
 
 ## Routes
 
@@ -85,6 +130,11 @@ npm run audit:lighthouse         # Lighthouse CI on the production build
 - [0002 Standalone components and lazy-loaded routes](docs/adr/0002-lazy-standalone-routes.md)
 - [0003 Self-host the latin font subsets](docs/adr/0003-self-hosted-latin-fonts.md)
 - [0004 SuperHero API token injected at deploy time](docs/adr/0004-api-token-at-deploy-time.md)
+- [0005 A real backend: ASP.NET Core API, PostgreSQL, Docker](docs/adr/0005-dotnet-api-backend.md)
+- [0006 Free hosting: Render, Neon, GitHub Pages](docs/adr/0006-free-hosting-render-neon.md)
+- [0007 Authentication with short-lived JWT access tokens](docs/adr/0007-jwt-authentication.md)
+- [0008 Cold start: warm-up call and an honest message](docs/adr/0008-cold-start-warm-up.md)
+- [0009 Call the SuperHero API through the backend](docs/adr/0009-superhero-api-proxy.md)
 
 ## License
 
