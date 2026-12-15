@@ -41,9 +41,7 @@ jobs:
       # The secret is not available to Dependabot or fork PRs; then the page
       # runs without heroes, which still covers layout, contrast and labels.
       - name: Create environment.ts
-        env:
-          SUPERHERO_API_TOKEN: ${{ secrets.SUPERHERO_API_TOKEN }}
-        run: sed "s/YOUR_TOKEN_HERE/${SUPERHERO_API_TOKEN:-YOUR_TOKEN_HERE}/" src/environments/environment.example.ts > src/environments/environment.ts
+        run: cp src/environments/environment.example.ts src/environments/environment.ts
 
       - name: Production build
         id: build
