@@ -52,3 +52,6 @@ Thumbs.db
 /api/**/obj/
 /api/.env
 /api/**/TestResults/
+
+# Local Lighthouse CI reports (lhci writes them on every audit run)
+.lighthouseci/
