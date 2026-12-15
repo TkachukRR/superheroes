@@ -8,7 +8,7 @@ module.exports = {
 		standard: 'WCAG2AA',
 		runners: ['axe', 'htmlcs'],
 		timeout: 30000,
-		// Wait for the demo sign-in (1 s) and the first search to render.
+		// '/' opens the login page for a guest; wait for the lazy route to render.
 		wait: 3000,
 		// axe "incomplete" results (it could not compute the colors, e.g. text over
 		// map tiles) are reported as warnings; confirmed violations stay errors.

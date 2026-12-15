@@ -28,6 +28,7 @@ describe('BattlePageComponent', () => {
 
 	beforeEach(() => {
 		localStorage.clear();
+		sessionStorage.clear();
 		// Opponent id 5, then random powers and power-ups as queued by each test.
 		random = [5];
 		TestBed.configureTestingModule({

@@ -14,9 +14,9 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 - **Battles.** Your hero fights a random opponent (one of the API's IDs 1–731). Each side's power is the sum of its power stats plus a random bonus. A countdown timer runs before the winner is shown.
 - **Power-ups.** A win can earn power-ups such as Mjolnir, Flash boots or Captain America shield. Each one adds +10 to a power stat before a fight.
 - **Battle history.** A table that you can sort by hero, date, opponent or result.
-- **Login and session.** Users and sessions are kept in `localStorage`, and a session expires after 1 hour. The demo registers and signs in a demo user automatically.
-- **Route guards.** `authGuard` protects the user pages. `checkFavouritesGuard` blocks the battle page until a hero is chosen. Every page is lazy-loaded.
-- **Custom email validators** (`supportsDomains`, `maxLengthAfterAt`, `allowedDotsBeforeAt`) in `shared/custom.validators.ts`. The demo login skips validation so it can sign in automatically.
+- **Login and session.** Sign in, create an account or press **Try the demo** (a shared demo account, no password). The API checks the password and returns a JWT that lasts 1 hour; it is kept in `sessionStorage` and sent as `Authorization: Bearer` by an HTTP interceptor. **Log out** revokes the token on the server (except for the shared demo account, whose token is only dropped by the browser and expires within the hour) and opens the login page; a 401 from the API does the same. Favourites, power-ups and battles are still kept in `localStorage` per user until the next stage-3 step.
+- **Route guards.** `authGuard` protects every page except login, including each child of `/user` (`canActivateChild`). `checkFavouritesGuard` blocks the battle page until a hero is chosen. Every page is lazy-loaded.
+- **Custom email validators** (`supportsDomains`, `maxLengthAfterAt`, `allowedDotsBeforeAt`) in `shared/custom.validators.ts`, from the 2023 version. The login form does not use them (`maxLengthAfterAt(5)` rejects `user@gmail.com`); it checks ordinary email syntax and the API's password length ([ADR 0007](docs/adr/0007-jwt-authentication.md)).
 - **Message window** for success and warning notifications.
 
 ## Problems and solutions
@@ -31,6 +31,7 @@ The app was written in 2023 for Angular 15. In December 2026 it was updated to A
 | The build inlined the Google Fonts CSS with 120+ Japanese subsets of the header font: first a 102 kB component style over budget, then a 127 kB `index.html`. Lighthouse performance 73, LCP 5.2 s. | Self-hosted latin subsets (61 kB) with `preload`: performance 97–98, LCP 0.6 s ([ADR 0003](docs/adr/0003-self-hosted-latin-fonts.md)). |
 | Lighthouse accessibility 82: the search button had no name, and on phones the User Info / Log out buttons covered the search input; the yellow title had 2:1 contrast on the orange header. | `aria-label`, buttons in the page flow below 768px, darker header (3.4:1). Accessibility 100, pa11y WCAG 2.2 AA passes. |
 | The API token was hard-coded in the source. | It is a repository secret written into the build at deploy time; it is still visible in the public bundle, which is accepted for a free demo token ([ADR 0004](docs/adr/0004-api-token-at-deploy-time.md)). |
+| "Auth" was a browser emulation: the login page registered `111/111` and signed in by itself, passwords were plain text in `localStorage`, **Log out** only reset an expiry date and stayed on the page, and the guard on `/user` did not re-run for its child pages. | Sign-in against the API (hashed passwords, JWT in `sessionStorage`, token revoked on logout), a real login/register form and a demo button, logout opens `/login`, and `authGuard` also runs as `canActivateChild` ([ADR 0007](docs/adr/0007-jwt-authentication.md)). |
 | Only 3 spec files, Karma, coverage counted only the files the tests imported. | Vitest, 69 tests, coverage over every file in `src/app` (97.7% statements) with a 90% gate in CI. |
 
 ## Tech stack

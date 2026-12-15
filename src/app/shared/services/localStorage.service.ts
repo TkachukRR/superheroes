@@ -23,10 +23,6 @@ export class LocalStorageService {
 		localStorage.setItem('registeredUsers', JSON.stringify([newUser]));
 	}
 
-	public getRegisteredEmails(): Array<string> {
-		return this.getRegisteredUsers().map(registeredUser => registeredUser.email);
-	}
-
 	public updateRegisteredUserByEmail(newUserInfo: RegisteredUser) {
 		const updatedUserInfo: RegisteredUser = this.getFullUserInfoByEmail(newUserInfo.email);
 		updatedUserInfo.powerUps = newUserInfo.powerUps;
@@ -65,11 +61,22 @@ export class LocalStorageService {
 		return {} as ActiveUser;
 	}
 
-	public clearUserSessionExpDate() {
-		const activeUser = this.getUserSession();
-		if (activeUser) {
-			activeUser.expDate = new Date(0);
-			this.setUserSession(activeUser);
+	/**
+	 * Marks the user the API signed in as the active one and returns their stored data,
+	 * creating an empty record on the first sign-in in this browser.
+	 * Temporary: favourites, power-ups and battles move to the API in the next stage-3 step.
+	 */
+	public startSession(user: Pick<RegisteredUser, 'id' | 'email' | 'name'>): RegisteredUser {
+		// Records from the old browser-only login carry plain-text passwords: drop them.
+		const users = this.getRegisteredUsers().filter(registered => !('password' in registered));
+		localStorage.setItem('registeredUsers', JSON.stringify(users));
+		let stored = this.getFullUserInfoById(user.id);
+		if (!stored) {
+			stored = { id: user.id, email: user.email, name: user.name, favourites: [], selectedHero: '', powerUps: [] };
+			this.addNewUserToRegistered(stored);
 		}
+		this.setUserSession({ userId: user.id });
+
+		return stored;
 	}
 }

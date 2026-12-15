@@ -24,11 +24,11 @@
 		min-height: 75px;
 
 		&-invalid {
-			color: red;
+			color: #b00020;
 
 			input {
-				border-color: red;
-				color: red;
+				border-color: #b00020;
+				color: #b00020;
 			}
 		}
 	}
@@ -40,8 +40,16 @@
 
 	&__buttons {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
 		gap: 10px;
+
+		.btn {
+			width: auto;
+			min-width: 130px;
+			padding: 10px 16px;
+			white-space: nowrap;
+		}
 	}
 }
 
@@ -49,4 +57,25 @@
 	height: 18px;
 	overflow: hidden;
 	margin-bottom: 2px;
+}
+
+.login__error {
+	min-height: 20px;
+	margin-bottom: 8px;
+	text-align: center;
+	color: #b00020;
+}
+
+.login__switch {
+	text-align: center;
+}
+
+.login__switch-button {
+	padding: 0;
+	font: inherit;
+	color: #0a3d91;
+	text-decoration: underline;
+	background: none;
+	border: none;
+	cursor: pointer;
 }

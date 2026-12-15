@@ -23,6 +23,7 @@ describe('HeroCardComponent', () => {
 
 	beforeEach(() => {
 		localStorage.clear();
+		sessionStorage.clear();
 		signIn(makeUser());
 		TestBed.configureTestingModule({ providers: [provideRouter([])] });
 	});

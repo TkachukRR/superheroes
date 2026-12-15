@@ -17,6 +17,7 @@ describe('HeroSearchPageComponent', () => {
 
 	beforeEach(async () => {
 		localStorage.clear();
+		sessionStorage.clear();
 		signIn(makeUser());
 		TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
 		http = TestBed.inject(HttpTestingController);
