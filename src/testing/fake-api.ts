@@ -1,7 +1,7 @@
 import { HttpInterceptorFn, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Observable, Subject, defer, of, switchMap, take, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AvailablePowerup, Battle, Hero } from '../app/shared/interfaces';
 import { authInterceptor } from '../app/shared/services/auth.interceptor';
@@ -18,17 +18,29 @@ export interface FakeUserData {
 /**
  * An in-memory stand-in for the `/api/me/*` endpoints, as an HTTP interceptor.
  * Every other request (e.g. the SuperHero API) goes on to HttpTestingController.
- * `state` is what the server has stored; `failNext` makes the next change fail with 500.
+ * `state` is what the server has stored; `failNext` makes the next change fail with 500;
+ * while `hold` is set, `/api/me/*` requests wait until it emits (a slow server).
  */
 export function fakeApi(data: Partial<FakeUserData> = {}) {
 	const state: FakeUserData = { selectedHeroId: null, favourites: [], powerups: [], battles: [], ...data };
-	const api = { state, failNext: false, providers: [] as unknown[] };
+	const api = { state, failNext: false, hold: null as Subject<void> | null, providers: [] as unknown[] };
 	const ok = (body: unknown = null, status = 200) => of(new HttpResponse({ body, status }));
 
 	const interceptor: HttpInterceptorFn = (request, next) => {
 		if (!request.url.startsWith(ME_URL)) {
 			return next(request);
 		}
+		const respond = defer(() => handle(request));
+
+		return api.hold
+			? api.hold.pipe(
+					take(1),
+					switchMap(() => respond)
+				)
+			: respond;
+	};
+
+	const handle = (request: Parameters<HttpInterceptorFn>[0]): Observable<HttpResponse<unknown>> => {
 		const path = request.url.slice(ME_URL.length);
 		const body = request.body as Record<string, unknown>;
 		if (request.method !== 'GET' && api.failNext) {

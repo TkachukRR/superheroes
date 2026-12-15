@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { Subject } from 'rxjs';
 import { BattlePageComponent } from './battle-page.component';
 import { RandomNumberService } from '../../shared/services/random-number.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
@@ -115,6 +116,25 @@ describe('BattlePageComponent', () => {
 
 		expect(fixture.componentInstance.hero()?.powerstats.power).toBe('50');
 		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([]);
+	});
+
+	it('the fight waits until the API has spent a power-up, so its bonus counts', async () => {
+		await open(50, 40, [{ title: PowerupsTitles.Power, powerName: PowerupsNames.Power, addPowerfull: 10, quantity: 1 }]);
+		const slow = new Subject<void>();
+		api.hold = slow;
+		const fightButton = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.button__fight')!;
+
+		const spending = fixture.componentInstance.addPower(PowerupsNames.Power);
+		fixture.detectChanges();
+		expect(fightButton().disabled).toBe(true);
+		fixture.componentInstance.fight();
+		expect(fixture.componentInstance.showTimer()).toBe(false);
+
+		slow.next();
+		await spending;
+		fixture.detectChanges();
+		expect(fixture.componentInstance.hero()?.powerstats.power).toBe('60');
+		expect(fightButton().disabled).toBe(false);
 	});
 
 	it('announces only the power-ups the API stored', async () => {

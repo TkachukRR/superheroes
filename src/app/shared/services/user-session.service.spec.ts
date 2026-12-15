@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
 import { UserSessionService, forgetLegacyUserStore } from './user-session.service';
 import { AuthService } from './auth.service';
 import { MessageService } from './message.service';
@@ -123,6 +124,27 @@ describe('UserSessionService', () => {
 
 		expect(session.getFavourites()).toEqual([]);
 		expect(session.getSelectedHero()).toBeUndefined();
+	});
+
+	it('drops a slow load of the previous account once another one is signed in', async () => {
+		const warning = vi.spyOn(TestBed.inject(MessageService), 'warning');
+		const slow = new Subject<void>();
+		api.hold = slow;
+		storeToken(3600_000, 'first-user');
+		const first = session.ensureLoaded();
+
+		api.hold = null;
+		api.state.favourites = [makeHero(2, 'Superman')];
+		storeToken(3600_000, 'second-user');
+		await session.ensureLoaded();
+		expect(session.getFavourites().map(hero => hero.name)).toEqual(['Superman']);
+
+		// The first account's answer arrives late, with what the server had for it.
+		api.state.favourites = [makeHero(1, 'Batman')];
+		slow.next();
+		await first;
+		expect(session.getFavourites().map(hero => hero.name)).toEqual(['Superman']);
+		expect(warning).not.toHaveBeenCalled();
 	});
 
 	it('resolves to false when the API refuses a change', async () => {
