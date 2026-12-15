@@ -90,12 +90,16 @@ export class UserSessionService {
 		return this.send(this.http.delete(`${ME_URL}/favourites/${id}`));
 	}
 
-	/** Only a favourite can be selected, so a hero that is not one is added first. */
+	/**
+	 * Only a favourite can be selected, so a hero that is not one is added first.
+	 * The selection shows at once; if the API refuses the favourite, the reload puts the real one back.
+	 */
 	public async selectHero(hero: Hero): Promise<boolean> {
-		if (!this.favourites().some(favourite => favourite.id === hero.id) && !(await this.addToFavourites(hero))) {
+		const isFavourite = this.favourites().some(favourite => favourite.id === hero.id);
+		this.me.update(me => (me ? { ...me, selectedHeroId: hero.id } : me));
+		if (!isFavourite && !(await this.addToFavourites(hero))) {
 			return false;
 		}
-		this.me.update(me => (me ? { ...me, selectedHeroId: hero.id } : me));
 
 		return this.send(this.http.put(`${ME_URL}/selected-hero`, { heroId: hero.id }));
 	}

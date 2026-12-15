@@ -48,6 +48,16 @@ describe('HeroCardComponent', () => {
 		expect(api.state.favourites.map(hero => hero.name)).toEqual(['Iron Man', 'Hulk']);
 	});
 
+	it('the hero name is a link and the buttons name the hero for screen readers', async () => {
+		const fixture = TestBed.createComponent(HostComponent);
+		await fixture.whenStable();
+		const card = (fixture.nativeElement as HTMLElement).querySelector('app-hero-card')!;
+
+		expect(card.querySelector('.card__link')?.getAttribute('href')).toBe('/hero-info/Iron_Man');
+		expect(card.querySelector('.hero__buttons-select')?.getAttribute('aria-label')).toBe('Select for battle: Iron Man');
+		expect(card.querySelector('.hero__buttons-favourites')?.getAttribute('aria-label')).toBe('Add to favourites: Iron Man');
+	});
+
 	it('adds and removes a favourite', async () => {
 		const fixture = TestBed.createComponent(HostComponent);
 		await fixture.whenStable();

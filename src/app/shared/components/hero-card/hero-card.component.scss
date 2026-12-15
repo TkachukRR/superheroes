@@ -3,6 +3,10 @@
 	border: 1px solid #fff300;
 	cursor: pointer;
 
+	&__link {
+		color: inherit;
+	}
+
 	&__title {
 		text-align: center;
 		margin-bottom: 12px;
