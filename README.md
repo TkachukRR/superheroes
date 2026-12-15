@@ -8,7 +8,7 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 
 ## Features
 
-- **Hero search by name** against the SuperHero API. Keeps your last 5 searches and has an on-screen letter keyboard.
+- **Hero search by name** against the SuperHero API, called through the backend so the token never reaches the browser ([ADR 0009](docs/adr/0009-superhero-api-proxy.md)). Keeps your last 5 searches and has an on-screen letter keyboard.
 - **Hero details page** (`/hero-info/:heroName`) with each hero's power stats.
 - **Favourite heroes.** Pick the hero you'll fight with. Favourites, the selected hero, power-ups and battle history are stored by the API in PostgreSQL, so they follow the account to another browser; nothing user-related is kept in `localStorage`.
 - **Battles.** Your hero fights a random opponent (one of the API's IDs 1–731). Each side's power is the sum of its power stats plus a random bonus. A countdown timer runs before the winner is shown.
@@ -30,7 +30,7 @@ The app was written in 2023 for Angular 15. In December 2026 it was updated to A
 | On Angular 22 the initial bundle grew from 360 kB to 428 kB; every page was in one `AppModule`. | Standalone components and lazy routes: 293 kB raw, 79 kB transferred ([ADR 0002](docs/adr/0002-lazy-standalone-routes.md)). |
 | The build inlined the Google Fonts CSS with 120+ Japanese subsets of the header font: first a 102 kB component style over budget, then a 127 kB `index.html`. Lighthouse performance 73, LCP 5.2 s. | Self-hosted latin subsets (61 kB) with `preload`: performance 97–98, LCP 0.6 s ([ADR 0003](docs/adr/0003-self-hosted-latin-fonts.md)). |
 | Lighthouse accessibility 82: the search button had no name, and on phones the User Info / Log out buttons covered the search input; the yellow title had 2:1 contrast on the orange header. | `aria-label`, buttons in the page flow below 768px, darker header (3.4:1). Accessibility 100, pa11y WCAG 2.2 AA passes. |
-| The API token was hard-coded in the source. | It is a repository secret written into the build at deploy time; it is still visible in the public bundle, which is accepted for a free demo token ([ADR 0004](docs/adr/0004-api-token-at-deploy-time.md)). |
+| The API token was hard-coded in the source, and later still visible in the public bundle ([ADR 0004](docs/adr/0004-api-token-at-deploy-time.md)). | The front end calls `/api/heroes/*` on the backend, which adds the token from a server environment variable and caches answers; the bundle has no token ([ADR 0009](docs/adr/0009-superhero-api-proxy.md)). The old token is in git history and stays treated as public. |
 | "Auth" was a browser emulation: the login page registered `111/111` and signed in by itself, passwords were plain text in `localStorage`, **Log out** only reset an expiry date and stayed on the page, and the guard on `/user` did not re-run for its child pages. | Sign-in against the API (hashed passwords, JWT in `sessionStorage`, token revoked on logout), a real login/register form and a demo button, logout opens `/login`, and `authGuard` also runs as `canActivateChild` ([ADR 0007](docs/adr/0007-jwt-authentication.md)). |
 | Only 3 spec files, Karma, coverage counted only the files the tests imported. | Vitest, 69 tests, coverage over every file in `src/app` (97.7% statements) with a 90% gate in CI. |
 
@@ -51,8 +51,8 @@ Node version: see `.nvmrc` (24).
 
 ```bash
 npm ci
-cp src/environments/environment.example.ts src/environments/environment.ts
-# then paste your SuperHero API token into environment.ts
+cp src/environments/environment.example.ts src/environments/environment.ts   # apiBaseUrl = http://localhost:8080
+docker compose up --build        # the API (see "API" below; needs api/.env)
 npm start                        # ng serve, then open http://localhost:4200/
 npm run build                    # production build into dist/browser
 npm test -- --watch=false        # unit tests (Vitest)
@@ -71,7 +71,7 @@ npm run audit:lighthouse         # Lighthouse CI on the production build
 
 ## API (work in progress)
 
-A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The front end signs in and stores the user's data through it (hero search still calls the SuperHero API directly until the last stage-3 step). It also wakes the API when it opens: it calls `/health/ready` without waiting for it and, if the free server is asleep, shows "Waking up the free server, this can take up to a minute" at the bottom of the page ([ADR 0008](docs/adr/0008-cold-start-warm-up.md)). The API address is `apiBaseUrl` in `environment.ts` (`http://localhost:8080` for `docker compose up`); the Pages deploy takes it from the `API_BASE_URL` repository variable.
+A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The front end signs in, stores the user's data and searches heroes through it. It also wakes the API when it opens: it calls `/health/ready` without waiting for it and, if the free server is asleep, shows "Waking up the free server, this can take up to a minute" at the bottom of the page ([ADR 0008](docs/adr/0008-cold-start-warm-up.md)). The API address is `apiBaseUrl` in `environment.ts` (`http://localhost:8080` for `docker compose up`); the Pages deploy takes it from the `API_BASE_URL` repository variable.
 
 | | |
 |---|---|
@@ -133,7 +133,7 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 - [0001 Zoneless change detection with signals](docs/adr/0001-zoneless-with-signals.md)
 - [0002 Standalone components and lazy-loaded routes](docs/adr/0002-lazy-standalone-routes.md)
 - [0003 Self-host the latin font subsets](docs/adr/0003-self-hosted-latin-fonts.md)
-- [0004 SuperHero API token injected at deploy time](docs/adr/0004-api-token-at-deploy-time.md)
+- [0004 SuperHero API token injected at deploy time](docs/adr/0004-api-token-at-deploy-time.md) (superseded by 0009)
 - [0005 A real backend: ASP.NET Core API, PostgreSQL, Docker](docs/adr/0005-dotnet-api-backend.md)
 - [0006 Free hosting: Render, Neon, GitHub Pages](docs/adr/0006-free-hosting-render-neon.md)
 - [0007 Authentication with short-lived JWT access tokens](docs/adr/0007-jwt-authentication.md)

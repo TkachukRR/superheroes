@@ -3,7 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Hero } from '../interfaces';
 import { environment } from '../../../environments/environment';
 
-const API_URL = `${environment.superHeroApiUrl}/api.php/${environment.superHeroApiToken}`;
+/** The SuperHero API through our backend, which adds the token and caches answers (ADR 0009). */
+const API_URL = `${environment.apiBaseUrl}/api/heroes`;
 
 export interface HeroesSuccessResponse {
 	response: 'success';

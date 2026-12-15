@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HeroesService } from './heroes.service';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { authInterceptor } from './auth.interceptor';
+import { environment } from '../../../environments/environment';
+import { storeToken } from '../../../testing/fake-api';
 import { Hero } from '../interfaces';
 import { makeHero } from '../../../testing/heroes';
 
@@ -103,5 +107,32 @@ describe('HeroesService search', () => {
 		http.expectOne(request => request.url.endsWith('/70')).flush(makeHero(70, 'Batman'));
 
 		expect(name).toBe('Batman');
+	});
+});
+
+describe('HeroesService through the backend', () => {
+	beforeEach(() => {
+		sessionStorage.clear();
+		storeToken();
+		TestBed.configureTestingModule({
+			providers: [provideRouter([]), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()]
+		});
+	});
+
+	afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+	it('calls /api/heroes on our API with the JWT, never superheroapi.com with a token', () => {
+		const service = TestBed.inject(HeroesService);
+		const http = TestBed.inject(HttpTestingController);
+
+		service.getByName('bat').subscribe();
+		service.getById(70).subscribe();
+
+		const search = http.expectOne(`${environment.apiBaseUrl}/api/heroes/search/bat`);
+		const byId = http.expectOne(`${environment.apiBaseUrl}/api/heroes/70`);
+		for (const request of [search, byId]) {
+			expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
+			expect(request.request.url).not.toContain('superheroapi');
+		}
 	});
 });

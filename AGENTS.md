@@ -4,12 +4,12 @@ Rules for every coding agent (Claude Code, Kilo Code, GitHub Copilot) in this re
 
 ## 1. Project
 
-A superhero battle game, a portfolio demo. Heroes come from the public [SuperHero API](https://www.superheroapi.com); accounts, favourites, power-ups and battle history are stored by the backend in `api/` (ASP.NET Core, PostgreSQL, Docker), added by the stages in [docs/roadmap.md](docs/roadmap.md). The front end signs in with a JWT kept in `sessionStorage`. Live demo: https://tkachukrr.github.io/superheroes/ (GitHub Pages, deployed from `master`).
+A superhero battle game, a portfolio demo. Heroes come from the public [SuperHero API](https://www.superheroapi.com) through the backend's proxy; accounts, favourites, power-ups and battle history are stored by the backend in `api/` (ASP.NET Core, PostgreSQL, Docker), added by the stages in [docs/roadmap.md](docs/roadmap.md). The front end signs in with a JWT kept in `sessionStorage`. Live demo: https://tkachukrr.github.io/superheroes/ (GitHub Pages, deployed from `master`).
 
 - Angular 22, TypeScript strict, standalone components, zoneless change detection, OnPush, `inject()`, signals, lazy routes (`src/app/app.routes.ts`).
 - Unit tests: Vitest through `ng test` (`@angular/build:unit-test`, jsdom).
 - Node version: `.nvmrc`. Install with `npm ci`.
-- The API token lives in the git-ignored `src/environments/environment.ts` (copy `environment.example.ts`). CI uses the example file; the Pages deploy fills the token from the `SUPERHERO_API_TOKEN` secret.
+- `src/environments/environment.ts` is git-ignored (copy `environment.example.ts`); it holds only `apiBaseUrl`. The Pages deploy fills it from the `API_BASE_URL` repository variable. The SuperHero API token lives only on the server (`SuperHero__Token`).
 
 ## 2. Scope
 

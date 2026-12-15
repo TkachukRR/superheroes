@@ -27,21 +27,15 @@ jobs:
 
       - run: npm ci
 
-      - name: Create environment.ts from the repository secret and variable
+      - name: Create environment.ts from the API_BASE_URL repository variable
         env:
-          SUPERHERO_API_TOKEN: ${{ secrets.SUPERHERO_API_TOKEN }}
           API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
-          if [ -z "$SUPERHERO_API_TOKEN" ]; then
-            echo "::error::Add the SUPERHERO_API_TOKEN secret in Settings > Secrets and variables > Actions"
-            exit 1
-          fi
           if [[ ! "$API_BASE_URL" =~ ^https://[A-Za-z0-9.-]+$ ]]; then
             echo "::error::Add the API_BASE_URL variable (the API's https URL, no trailing slash) in Settings > Secrets and variables > Actions > Variables"
             exit 1
           fi
-          sed -e "s/YOUR_TOKEN_HERE/$SUPERHERO_API_TOKEN/" -e "s|http://localhost:8080|$API_BASE_URL|" \
-            src/environments/environment.example.ts > src/environments/environment.ts
+          sed "s|http://localhost:8080|$API_BASE_URL|" src/environments/environment.example.ts > src/environments/environment.ts
           grep -q "apiBaseUrl: '$API_BASE_URL'" src/environments/environment.ts
 
       - run: npx ng build --output-path dist --base-href /superheroes/

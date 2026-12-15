@@ -45,7 +45,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm ci
 
-      - name: Create environment.ts from the example (no API token needed to build and test)
+      - name: Create environment.ts from the example
         if: ${{ !cancelled() }}
         run: cp src/environments/environment.example.ts src/environments/environment.ts
 

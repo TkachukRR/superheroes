@@ -1,6 +1,6 @@
 # ADR 0004: SuperHero API token injected at deploy time
 
-- Status: accepted
+- Status: superseded by [ADR 0009](0009-superhero-api-proxy.md) (stage 3, 2026-12-15)
 - Date: 2026-12-10
 
 ## Context

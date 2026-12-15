@@ -1,6 +1,6 @@
 # ADR 0009: Call the SuperHero API through the backend
 
-- Status: accepted (supersedes [ADR 0004](0004-api-token-at-deploy-time.md) once stage 3 is merged)
+- Status: accepted; supersedes [ADR 0004](0004-api-token-at-deploy-time.md) (front end switched in stage 3)
 - Date: 2026-12-14
 
 ## Context
