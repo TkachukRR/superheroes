@@ -102,6 +102,24 @@ describe('HeroesService search', () => {
 		expect(service.searchFailed()).toBe(true);
 	});
 
+	it('ignores the answer to a search that a newer one replaced', async () => {
+		const first = service.search('bat');
+		const second = service.search('sup');
+		http
+			.expectOne(request => request.url.endsWith('/search/sup'))
+			.flush({
+				response: 'success',
+				'results-for': 'sup',
+				results: [makeHero(2, 'Superman')]
+			});
+		http.expectOne(request => request.url.endsWith('/search/bat')).flush('', { status: 503, statusText: 'Service Unavailable' });
+
+		expect(await second).toBe(true);
+		expect(await first).toBe(true);
+		expect(service.heroes().map(hero => hero.name)).toEqual(['Superman']);
+		expect(service.searchFailed()).toBe(false);
+	});
+
 	it('clears the heroes when the request fails', async () => {
 		const result = service.search('bat');
 		http.expectOne(request => request.url.endsWith('/search/bat')).flush('', { status: 500, statusText: 'Server Error' });
