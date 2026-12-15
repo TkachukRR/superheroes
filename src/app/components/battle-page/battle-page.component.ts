@@ -40,6 +40,8 @@ export class BattlePageComponent implements OnInit {
 	public readonly winner = signal<Hero | undefined>(undefined);
 	public readonly showWinner = signal(false);
 	public readonly gotPowerups = signal<string[]>([]);
+	/** Power-up spends the API has not confirmed yet; the fight waits for them so their bonus counts. */
+	public readonly pendingSpends = signal(0);
 
 	public ngOnInit(): void {
 		this.setHero();
@@ -49,7 +51,7 @@ export class BattlePageComponent implements OnInit {
 	public fight() {
 		const hero = this.hero();
 		const opponent = this.opponent();
-		if (!hero || !opponent) {
+		if (!hero || !opponent || this.pendingSpends()) {
 			return;
 		}
 		const heroPower = this.calculatePower(hero);
@@ -98,7 +100,10 @@ export class BattlePageComponent implements OnInit {
 
 	/** The bonus counts only after the API has spent the power-up (another tab may have spent the last one). */
 	public async addPower(powerupName: PowerupsNames) {
-		if (!(await this.userSession.usePowerup(powerupName))) {
+		this.pendingSpends.update(count => count + 1);
+		const spent = await this.userSession.usePowerup(powerupName);
+		this.pendingSpends.update(count => count - 1);
+		if (!spent) {
 			return;
 		}
 		this.hero.update(hero =>

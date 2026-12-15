@@ -45,10 +45,14 @@ export class UserSessionService {
 				this.reset();
 			}
 			this.loadedFor = token;
-			this.loading = this.load().catch(() => {
-				this.loading = null;
-				this.message.warning('Could not load your heroes. Try again in a minute.');
+			const loading: Promise<void> = this.load(token).catch(() => {
+				// A failed load of an account that is no longer signed in is not this user's problem.
+				if (this.loading === loading) {
+					this.loading = null;
+					this.message.warning('Could not load your heroes. Try again in a minute.');
+				}
 			});
+			this.loading = loading;
 		}
 
 		return this.loading;
@@ -140,7 +144,8 @@ export class UserSessionService {
 		this.battles.set([]);
 	}
 
-	private async load(): Promise<void> {
+	/** Applies the response only if `token` is still the signed-in one, so a slow load of a previous account is dropped. */
+	private async load(token: string | null): Promise<void> {
 		const data = await firstValueFrom(
 			forkJoin({
 				me: this.http.get<Me>(ME_URL),
@@ -149,6 +154,9 @@ export class UserSessionService {
 				battles: this.http.get<Battle[]>(`${ME_URL}/battles`)
 			}).pipe(timeout(WARM_UP_TIMEOUT_MS))
 		);
+		if (token !== this.loadedFor) {
+			return;
+		}
 		this.me.set(data.me);
 		this.favourites.set(data.favourites);
 		this.powerups.set(data.powerups);
