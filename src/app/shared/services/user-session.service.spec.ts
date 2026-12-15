@@ -147,6 +147,26 @@ describe('UserSessionService', () => {
 		expect(warning).not.toHaveBeenCalled();
 	});
 
+	it('reloads after a refused change only once the other pending changes are stored', async () => {
+		const slowReward = new Subject<void>();
+		const slowBattle = new Subject<void>();
+		api.hold = slowReward;
+		const reward = session.addPowerup(mjolnir);
+		api.hold = slowBattle;
+		const battle = session.addBattle(makeHero(1, 'Batman'), 'Joker', true);
+		api.hold = null;
+		// The reward is refused while the battle is still on its way; the battle is stored later.
+		api.failNext = true;
+		slowReward.next();
+		await new Promise(resolve => setTimeout(resolve));
+		slowBattle.next();
+
+		expect(await reward).toBe(false);
+		expect(await battle).toBe(true);
+		expect(session.getBattles().map(fight => fight.opponentName)).toEqual(['Joker']);
+		expect(session.getPowerups()).toEqual([]);
+	});
+
 	it('resolves to false when the API refuses a change', async () => {
 		api.failNext = true;
 		expect(await session.usePowerup('power')).toBe(false);
