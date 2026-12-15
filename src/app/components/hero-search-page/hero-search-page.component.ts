@@ -36,7 +36,14 @@ export class HeroSearchPageComponent implements OnInit {
 		const inputValue = this.searchForm.controls?.['searchInput'].value;
 		const found = await this.heroesService.search(inputValue);
 		if (!found) {
-			this.message.warning('No someone hero`s name includes yor search');
+			this.message.warning(this.heroesService.searchWarning(inputValue));
+		}
+	}
+
+	/** Repeats the failed request, whether it came from the form or the on-screen keyboard. */
+	public async retrySearch() {
+		if (!(await this.heroesService.retryLastSearch())) {
+			this.message.warning(this.heroesService.searchWarning());
 		}
 	}
 

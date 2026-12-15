@@ -36,3 +36,23 @@
 		margin-bottom: 4px;
 	}
 }
+
+.back {
+	display: block;
+	margin: 0 0 16px;
+}
+
+.status {
+	margin: 48px auto;
+	width: max-content;
+	max-width: 100%;
+	padding: 12px 24px;
+	font-weight: 700;
+	background-color: #fff;
+	border-radius: 5px;
+}
+
+.lds-dual-ring.status {
+	padding: 0;
+	background: none;
+}

@@ -41,8 +41,27 @@ describe('HeroSearchPageComponent', () => {
 		search('zzz').flush({ response: 'error', error: 'character with given name not found' });
 		await fixture.whenStable();
 
-		expect(warning).toHaveBeenCalled();
+		expect(warning).toHaveBeenCalledWith('No hero name contains "zzz".');
 		expect(element().querySelector('.heroes__waiting')?.textContent).toContain('No results.');
+		expect(element().querySelector('.heroes__retry')).toBeNull();
+	});
+
+	it('tells a server failure apart from "nothing found" and searches again on "Try again"', async () => {
+		const warning = vi.spyOn(TestBed.inject(MessageService), 'warning');
+		fixture.componentInstance.searchForm.setValue({ searchInput: 'bat' });
+		element().querySelector('form')!.dispatchEvent(new Event('submit'));
+		search('bat').flush('', { status: 503, statusText: 'Service Unavailable' });
+		await fixture.whenStable();
+
+		expect(warning).toHaveBeenCalledWith('The server did not answer. Try again in a minute.');
+		expect(element().querySelector('.heroes__waiting')?.textContent).toContain('The server did not answer.');
+
+		fixture.componentInstance.searchForm.reset();
+		element().querySelector<HTMLButtonElement>('.heroes__retry')!.click();
+		found(search('bat'), 'bat', ['Batman']);
+		await fixture.whenStable();
+
+		expect(cards()).toEqual(['Batman']);
 	});
 
 	it('shows a validation message for a name with spaces', async () => {
@@ -77,6 +96,20 @@ describe('HeroSearchPageComponent', () => {
 		expect(cards()).toEqual(['Batman']);
 		expect(element().querySelector('.search__keyboard')?.textContent?.trim()).toBe('B');
 		expect(element().querySelector('app-keyboard')).toBeNull();
+	});
+
+	it('"Try again" after a failed keyboard search repeats that letter search', async () => {
+		element().querySelector<HTMLButtonElement>('.search__keyboard')!.click();
+		await fixture.whenStable();
+		element().querySelectorAll<HTMLButtonElement>('.keyboard__button')[1].click();
+		search('B').flush('', { status: 503, statusText: 'Service Unavailable' });
+		await fixture.whenStable();
+
+		element().querySelector<HTMLButtonElement>('.heroes__retry')!.click();
+		found(search('B'), 'B', ['Batman', 'Abomination']);
+		await fixture.whenStable();
+
+		expect(cards()).toEqual(['Batman']);
 	});
 
 	it('the keyboard warns when no name starts with the letter', async () => {

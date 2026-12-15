@@ -66,8 +66,13 @@
 		} @else {
 			@if (!heroesService.isSuccessfulSearch() && !heroesService.loading()) {
 				<div class="heroes__waiting">
-					<p>No results.</p>
-					<p>Waiting for successful search.</p>
+					@if (heroesService.searchFailed()) {
+						<p>The server did not answer.</p>
+						<button (click)="retrySearch()" type="button" class="btn btn-orange heroes__retry">Try again</button>
+					} @else {
+						<p>No results.</p>
+						<p>Try another name.</p>
+					}
 				</div>
 			} @else {
 				<div class="lds-dual-ring heroes__loading"></div>
