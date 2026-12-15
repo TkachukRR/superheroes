@@ -1,0 +1,25 @@
+// Sticky at the bottom of the viewport and placed after <main>: it stays visible while scrolling,
+// takes its own space at the end of the page (so it never covers the last controls, e.g. the
+// on-screen keyboard), and appearing does not move anything above it.
+.api-status {
+	position: sticky;
+	bottom: 0;
+	z-index: 10;
+	padding: 8px 12px;
+	font-size: 14px;
+	text-align: center;
+	color: #1b1b1b;
+	background-color: #ffe08a;
+}
+
+.api-status-error {
+	color: #fff;
+	background-color: #a12a1a;
+}
+
+.api-status__retry {
+	margin-left: 8px;
+	padding: 2px 8px;
+	font: inherit;
+	cursor: pointer;
+}

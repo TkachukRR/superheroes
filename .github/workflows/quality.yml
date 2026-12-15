@@ -47,7 +47,13 @@ jobs:
 
       - name: Production build
         id: build
-        run: npm run build
+        run: |
+          npm run build
+          # The app calls {apiBaseUrl}/health/ready on start (http://localhost:8080 in the example file),
+          # which is this audit server. A static answer stands in for a warm API, so the audits measure
+          # the page and not a missing backend.
+          mkdir -p "$DIST_DIR/health"
+          echo '{"status":"ok"}' > "$DIST_DIR/health/ready"
 
       - name: Lighthouse
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

@@ -70,7 +70,7 @@ npm run audit:lighthouse         # Lighthouse CI on the production build
 
 ## API (work in progress)
 
-A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The live demo does not use it yet.
+A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The live demo does not store its data there yet; it only wakes the API when it opens: it calls `/health/ready` without waiting for it and, if the free server is asleep, shows "Waking up the free server, this can take up to a minute" at the bottom of the page ([ADR 0008](docs/adr/0008-cold-start-warm-up.md)). The API address is `apiBaseUrl` in `environment.ts` (`http://localhost:8080` for `docker compose up`); the Pages deploy takes it from the `API_BASE_URL` repository variable.
 
 | | |
 |---|---|
