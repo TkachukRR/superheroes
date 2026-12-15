@@ -94,6 +94,14 @@ describe('HeroesService search', () => {
 		expect(service.searchWarning('zzz')).toBe('No hero name contains "zzz".');
 	});
 
+	it('a SuperHero API error other than "not found" (e.g. a rejected token) is a server failure', async () => {
+		const result = service.search('bat');
+		http.expectOne(request => request.url.endsWith('/search/bat')).flush({ response: 'error', error: 'access denied' });
+
+		expect(await result).toBe(false);
+		expect(service.searchFailed()).toBe(true);
+	});
+
 	it('clears the heroes when the request fails', async () => {
 		const result = service.search('bat');
 		http.expectOne(request => request.url.endsWith('/search/bat')).flush('', { status: 500, statusText: 'Server Error' });

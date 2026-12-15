@@ -47,11 +47,22 @@ describe('HeroInfoPageComponent', () => {
 		fixture.detectChanges();
 		TestBed.inject(HttpTestingController)
 			.expectOne(request => request.url.endsWith('/search/Iron_Man'))
-			.flush({ response: 'error', error: 'not found' });
+			.flush({ response: 'error', error: 'character with given name not found' });
 		await fixture.whenStable();
 
 		expect(fixture.nativeElement.querySelector('.hero')).toBeNull();
 		expect(fixture.nativeElement.textContent).toContain('No hero with this name.');
+	});
+
+	it('a SuperHero API error other than "not found" is shown as a server failure', async () => {
+		const fixture = TestBed.createComponent(HeroInfoPageComponent);
+		fixture.detectChanges();
+		TestBed.inject(HttpTestingController)
+			.expectOne(request => request.url.endsWith('/search/Iron_Man'))
+			.flush({ response: 'error', error: 'access denied' });
+		await fixture.whenStable();
+
+		expect(fixture.nativeElement.textContent).toContain('The server did not answer.');
 	});
 
 	it('says so when the server does not answer', async () => {

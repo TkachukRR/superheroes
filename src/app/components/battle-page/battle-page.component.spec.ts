@@ -104,6 +104,31 @@ describe('BattlePageComponent', () => {
 		expect(text()).not.toContain('Could not load');
 	});
 
+	it('"Try again" while the other fighter is still loading does not request it twice', async () => {
+		api = fakeApi({ favourites: [makeHero(70, 'Batman')], selectedHeroId: '70' });
+		TestBed.configureTestingModule({
+			imports: [BattlePageComponent],
+			providers: [...api.providers, { provide: RandomNumberService, useValue: { getRandomNumber: () => random.shift() ?? 0 } }]
+		});
+		http = TestBed.inject(HttpTestingController);
+		await signIn();
+		fixture = TestBed.createComponent(BattlePageComponent);
+		fixture.detectChanges();
+		const opponent = http.expectOne(request => request.url.endsWith('/5'));
+		http.expectOne(request => request.url.endsWith('/70')).flush('', { status: 503, statusText: 'Service Unavailable' });
+		await fixture.whenStable();
+
+		random.push(6);
+		(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.load-error button')!.click();
+		http.expectNone(request => request.url.endsWith('/6'));
+		http.expectOne(request => request.url.endsWith('/70')).flush(makeHero(70, 'Batman', 50));
+		opponent.flush(makeHero(5, 'Joker', 40));
+		await fixture.whenStable();
+
+		expect(text()).toContain('BATMAN');
+		expect(text()).toContain('JOKER');
+	});
+
 	it('the opponent wins and the loss is saved', async () => {
 		await open(10, 90);
 		vi.useFakeTimers();

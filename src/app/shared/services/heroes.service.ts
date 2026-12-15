@@ -17,6 +17,14 @@ export interface HeroesErrorResponse {
 	error: string;
 }
 
+/**
+ * The SuperHero API answers 200 with `response: "error"` both for a name it does not know and for a
+ * rejected token; only the first means "nothing found", anything else is a server failure.
+ */
+export function isNotFound(response: HeroesErrorResponse): boolean {
+	return /not found/i.test(response.error ?? '');
+}
+
 @Injectable({ providedIn: 'root' })
 export class HeroesService {
 	private readonly http = inject(HttpClient);
@@ -65,6 +73,7 @@ export class HeroesService {
 					}
 					this.heroes.set([]);
 					this.isSuccessfulSearch.set(false);
+					this.searchFailed.set(!isNotFound(response));
 					resolve(false);
 				},
 				error: () => {

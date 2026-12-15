@@ -44,6 +44,9 @@ export class BattlePageComponent implements OnInit {
 	public readonly pendingSpends = signal(0);
 	/** True when a fighter could not be loaded; the page offers to try again instead of spinning forever. */
 	public readonly loadFailed = signal(false);
+	/** Requests in flight, so "Try again" retries only the fighter that failed, never one still loading. */
+	private heroLoading = false;
+	private opponentLoading = false;
 
 	public ngOnInit(): void {
 		this.loadFighters();
@@ -52,10 +55,10 @@ export class BattlePageComponent implements OnInit {
 	/** Loads whichever fighter is still missing. */
 	public loadFighters(): void {
 		this.loadFailed.set(false);
-		if (!this.hero()) {
+		if (!this.hero() && !this.heroLoading) {
 			this.setHero();
 		}
-		if (!this.opponent()) {
+		if (!this.opponent() && !this.opponentLoading) {
 			this.setOpponent();
 		}
 	}
@@ -131,18 +134,34 @@ export class BattlePageComponent implements OnInit {
 	}
 
 	private setHero() {
+		this.heroLoading = true;
 		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe({
-			next: response => (response.response === 'success' ? this.hero.set(response) : this.loadFailed.set(true)),
-			error: () => this.loadFailed.set(true)
+			next: response => {
+				this.heroLoading = false;
+				if (response.response === 'success') {
+					this.hero.set(response);
+				} else {
+					this.loadFailed.set(true);
+				}
+			},
+			error: () => {
+				this.heroLoading = false;
+				this.loadFailed.set(true);
+			}
 		});
 	}
 
 	private setOpponent() {
 		const randomOpponentId = this.number.getRandomNumber(MIN_HERO_ID, MAX_HERO_ID);
 
+		this.opponentLoading = true;
 		this.heroesService.getById(randomOpponentId).subscribe({
-			error: () => this.loadFailed.set(true),
+			error: () => {
+				this.opponentLoading = false;
+				this.loadFailed.set(true);
+			},
 			next: response => {
+				this.opponentLoading = false;
 				if (response.response !== 'success') {
 					this.loadFailed.set(true);
 

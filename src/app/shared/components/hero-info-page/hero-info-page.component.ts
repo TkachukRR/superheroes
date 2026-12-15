@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { HeroesService } from '../../services/heroes.service';
+import { HeroesService, isNotFound } from '../../services/heroes.service';
 import { Hero } from '../../interfaces';
 
 type HeroState = { status: 'loading' } | { status: 'found'; hero: Hero } | { status: 'not-found' } | { status: 'failed' };
@@ -25,7 +25,10 @@ export class HeroInfoPageComponent {
 			switchMap(params =>
 				this.heroesService.getByName(params['heroName']).pipe(
 					map((response): HeroState => {
-						const hero = response.response === 'success' ? response.results[0] : undefined;
+						if (response.response === 'error') {
+							return isNotFound(response) ? { status: 'not-found' } : { status: 'failed' };
+						}
+						const hero = response.results[0] as Hero | undefined;
 
 						return hero ? { status: 'found', hero } : { status: 'not-found' };
 					}),
