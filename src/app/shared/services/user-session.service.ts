@@ -35,6 +35,8 @@ export class UserSessionService {
 	/** The token the state was loaded with, so another sign-in loads the new user's data. */
 	private loadedFor: string | null = null;
 	private loading: Promise<void> | null = null;
+	/** Changes sent to the API and not answered yet. */
+	private readonly sending = new Set<Promise<unknown>>();
 
 	/** Loads the user's data once per sign-in. Route guards await it. */
 	public ensureLoaded(): Promise<void> {
@@ -163,18 +165,28 @@ export class UserSessionService {
 		this.battles.set(data.battles);
 	}
 
-	/** Sends a change; if the API refuses it, warns, reloads the real state and resolves to false. */
+	/**
+	 * Sends a change; if the API refuses it, warns, reloads the real state and resolves to false.
+	 * The reload waits for the other changes still on their way (e.g. a battle's rewards), so the
+	 * ones the API stores are in the reloaded state.
+	 */
 	private async send(request: Observable<unknown>): Promise<boolean> {
+		const sending = firstValueFrom(request);
+		this.sending.add(sending);
 		try {
-			await firstValueFrom(request);
+			await sending;
 
 			return true;
 		} catch {
+			this.sending.delete(sending);
+			await Promise.allSettled([...this.sending]);
 			this.message.warning('Could not save the change. Reloaded your data.');
 			this.loading = null;
 			await this.ensureLoaded();
 
 			return false;
+		} finally {
+			this.sending.delete(sending);
 		}
 	}
 }
