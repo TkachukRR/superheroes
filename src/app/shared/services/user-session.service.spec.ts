@@ -15,6 +15,7 @@ describe('UserSessionService', () => {
 
 	beforeEach(() => {
 		localStorage.clear();
+		sessionStorage.clear();
 		signIn(makeUser({ favourites: [makeHero(1, 'Batman')], selectedHero: '1' }));
 		session = TestBed.inject(UserSessionService);
 	});
@@ -84,6 +85,7 @@ describe('UserSessionService', () => {
 
 	it('returns empty lists when nobody is signed in', () => {
 		localStorage.clear();
+		sessionStorage.clear();
 		TestBed.resetTestingModule();
 		const empty = TestBed.inject(UserSessionService);
 

@@ -13,6 +13,6 @@ export class UserPageComponent {
 	private auth = inject(AuthService);
 
 	public logout() {
-		this.auth.logout();
+		void this.auth.logout();
 	}
 }

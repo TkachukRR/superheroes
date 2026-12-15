@@ -1,120 +1,139 @@
-import { AfterViewInit, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { NgClass } from '@angular/common';
+import { AuthService, Me } from '../../shared/services/auth.service';
 import { LocalStorageService } from '../../shared/services/localStorage.service';
-import { RegisteredUser } from '../../shared/interfaces';
-import { AuthService } from '../../shared/services/auth.service';
 import { MessageService } from '../../shared/services/message.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { NgClass } from '@angular/common';
+
+/** The API's rules (ADR 0007): ordinary email syntax, 8–128 characters of password, a name up to 50. */
+export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_NAME_LENGTH = 50;
+
+type Field = 'email' | 'password' | 'name';
+
+/** ProblemDetails from the API: `detail` for one message, `errors` keyed by field for validation. */
+interface Problem {
+	detail?: string;
+	title?: string;
+	errors?: Partial<Record<Field, string[]>>;
+}
 
 @Component({
 	selector: 'app-login-page',
-	imports: [FormsModule, ReactiveFormsModule, NgClass],
+	imports: [ReactiveFormsModule, NgClass],
 	templateUrl: './login-page.component.html',
 	styleUrls: ['./login-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LoginPageComponent implements OnInit, AfterViewInit {
-	localStorageService = inject(LocalStorageService);
-	private auth = inject(AuthService);
-	private router = inject(Router);
-	private message = inject(MessageService);
-	private session = inject(UserSessionService);
+export class LoginPageComponent {
+	private readonly auth = inject(AuthService);
+	private readonly router = inject(Router);
+	private readonly message = inject(MessageService);
+	private readonly storage = inject(LocalStorageService);
+	private readonly session = inject(UserSessionService);
 
-	public loginForm: FormGroup = new FormGroup({});
-	public submitted = false;
-	public isRegistered = false;
+	public readonly mode = signal<'login' | 'register'>('login');
+	public readonly submitting = signal(false);
+	/** An error from the API that belongs to the whole form (wrong password, email taken, server down). */
+	public readonly formError = signal('');
+	/** Validation errors from the API, shown next to their inputs. */
+	public readonly serverErrors = signal<Partial<Record<Field, string>>>({});
 
-	public ngOnInit() {
-		this.loginForm = new FormGroup({
-			email: new FormControl('111', [
-				// Validators.required,
-				// Validators.email,
-				// CustomValidators.supportsDomains(['.com', '.net', '.org', '.co', '.us']) as ValidatorFn,
-				// CustomValidators.maxLengthAfterAt(5) as ValidatorFn,
-				// CustomValidators.allowedDotsBeforeAt(3) as ValidatorFn
-			]),
-			password: new FormControl('111', [
-				// Validators.required,
-				// Validators.minLength(5),
-				// Validators.pattern(/(?=[A-Za-z0-9$%.&!]+$)^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[$%.&!]).*$/)
-			]),
-			name: new FormControl('111', [
-				// Validators.required,
-				// Validators.minLength(8),
-				// Validators.pattern(/^(([a-z]+(-[a-z]+))*|^(([a-z]+|[a-z])+([A-Z][a-z]+|[A-Z])))$/)
-			])
-		});
+	public readonly loginForm = new FormGroup({
+		email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(EMAIL_PATTERN)] }),
+		password: new FormControl('', {
+			nonNullable: true,
+			validators: [Validators.required, Validators.maxLength(MAX_PASSWORD_LENGTH)]
+		}),
+		name: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(MAX_NAME_LENGTH)] })
+	});
 
-		this.registrationNewUser();
+	public readonly minPasswordLength = MIN_PASSWORD_LENGTH;
+	public readonly maxNameLength = MAX_NAME_LENGTH;
+
+	public toggleMode(): void {
+		this.mode.update(mode => (mode === 'login' ? 'register' : 'login'));
+		// The minimum length is a registration rule; an existing password is checked by the server.
+		const password = this.loginForm.controls.password;
+		password.setValidators(
+			this.mode() === 'register'
+				? [Validators.required, Validators.minLength(MIN_PASSWORD_LENGTH), Validators.maxLength(MAX_PASSWORD_LENGTH)]
+				: [Validators.required, Validators.maxLength(MAX_PASSWORD_LENGTH)]
+		);
+		password.updateValueAndValidity();
+		this.formError.set('');
+		this.serverErrors.set({});
 	}
 
-	public ngAfterViewInit(): void {
-		setTimeout(() => this.singIn(), 1000);
-	}
-
-	public singIn(): void {
-		// if (this.loginForm.value['email'].invalid || this.loginForm.value['password'].invalid) {
-		// 	this.message.warning('Sign in error, invalid parameters');
-		//
-		// 	return;
-		// }
-		// if (!this.isRegistered) {
-		// 	this.message.warning('Unregistered email');
-		//
-		// 	return;
-		// }
-
-		const registeredUser: RegisteredUser = this.localStorageService.getFullUserInfoByEmail(this.loginForm.value['email']);
-		if (registeredUser.password !== this.loginForm.value['password']) {
-			this.message.warning('Wrong password');
+	public submit(): void {
+		if (this.loginForm.invalid) {
+			this.loginForm.markAllAsTouched();
 
 			return;
 		}
-		this.auth.login(this.loginForm.value['email']);
-		this.session.setActiveUser(registeredUser);
-		this.message.success('Sign in success');
-		void this.router.navigate(['/user', 'search']);
+		const { email, password, name } = this.loginForm.getRawValue();
+		void this.run(() =>
+			this.mode() === 'login' ? this.auth.login(email, password) : this.auth.register(email, password, name.trim())
+		);
 	}
 
-	public registrationNewUser(): void {
-		// if (this.loginForm.invalid) {
-		// 	this.message.warning('Registration error, invalid parameters');
-		//
-		// 	return;
-		// }
-		// if (this.isRegistered) {
-		// 	this.message.warning('This email used.');
-		//
-		// 	return;
-		// }
+	public tryDemo(): void {
+		void this.run(() => this.auth.demo());
+	}
 
-		if (this.checkRegisteredStatus()) {
+	public invalid(field: Field): boolean {
+		const control = this.loginForm.controls[field];
+
+		return (control.invalid && control.touched) || !!this.serverErrors()[field];
+	}
+
+	private async run(signIn: () => Promise<Me>): Promise<void> {
+		this.submitting.set(true);
+		this.formError.set('');
+		this.serverErrors.set({});
+		try {
+			const me = await signIn();
+			this.session.setActiveUser(this.storage.startSession(me));
+			this.message.success(`Welcome, ${me.name}`);
+			await this.router.navigate(['/user', 'search']);
+		} catch (error) {
+			this.showError(error);
+		} finally {
+			this.submitting.set(false);
+		}
+	}
+
+	private showError(error: unknown): void {
+		if (!(error instanceof HttpErrorResponse)) {
+			this.formError.set('The server is not responding. Try again in a minute.');
+
 			return;
 		}
+		const problem = (error.error ?? {}) as Problem;
+		if (error.status === 400 && problem.errors) {
+			this.serverErrors.set({
+				email: problem.errors.email?.[0],
+				password: problem.errors.password?.[0],
+				name: problem.errors.name?.[0]
+			});
 
-		const newUser: RegisteredUser = {
-			id: new Date().getTime(),
-			name: this.loginForm.value.name,
-			email: this.loginForm.value.email,
-			password: this.loginForm.value.password,
-			favourites: [],
-			selectedHero: '',
-			powerUps: []
-		};
+			return;
+		}
+		if (error.status === 429) {
+			this.formError.set('Too many attempts. Wait a minute and try again.');
 
-		this.localStorageService.addNewUserToRegistered(newUser);
-		this.message.success('Registration success');
-	}
+			return;
+		}
+		if (error.status === 401 || error.status === 409) {
+			this.formError.set(problem.detail ?? problem.title ?? 'Sign in failed.');
 
-	public setActualRegisteredStatus(email: string): void {
-		this.isRegistered = this.localStorageService.getRegisteredEmails().includes(email);
-	}
-
-	public checkRegisteredStatus(): boolean {
-		this.setActualRegisteredStatus(this.loginForm.value['email']);
-
-		return this.isRegistered;
+			return;
+		}
+		this.formError.set('The server is not responding. Try again in a minute.');
 	}
 }

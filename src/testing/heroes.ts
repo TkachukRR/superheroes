@@ -19,7 +19,6 @@ export function makeUser(overrides: Partial<RegisteredUser> = {}): RegisteredUse
 	return {
 		id: 1,
 		email: 'demo@example.com',
-		password: 'secret',
 		name: 'demo',
 		favourites: [],
 		selectedHero: '',
@@ -28,8 +27,15 @@ export function makeUser(overrides: Partial<RegisteredUser> = {}): RegisteredUse
 	};
 }
 
-/** Stores the user as registered and signed in, the way the login page does. */
+/**
+ * Signs the user in the way the login page does: a JWT from the API in sessionStorage
+ * and the user's data in localStorage.
+ */
 export function signIn(user: RegisteredUser, expiresInMs = 3600_000): void {
+	sessionStorage.setItem(
+		'auth',
+		JSON.stringify({ token: 'test-token', expiresAt: new Date(Date.now() + expiresInMs).toISOString() })
+	);
 	localStorage.setItem('registeredUsers', JSON.stringify([user]));
-	localStorage.setItem('session', JSON.stringify({ userId: user.id, expDate: new Date(Date.now() + expiresInMs) }));
+	localStorage.setItem('session', JSON.stringify({ userId: user.id }));
 }

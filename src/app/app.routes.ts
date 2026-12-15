@@ -9,7 +9,9 @@ export const routes: Routes = [
 	{
 		path: 'user',
 		loadComponent: () => import('./components/user-page/user-page.component').then(m => m.UserPageComponent),
+		// Children too: after Log out no page under /user opens by URL.
 		canActivate: [authGuard],
+		canActivateChild: [authGuard],
 		children: [
 			{
 				path: 'search',

@@ -12,6 +12,7 @@ describe('route guards', () => {
 
 	beforeEach(() => {
 		localStorage.clear();
+		sessionStorage.clear();
 		TestBed.configureTestingModule({ providers: [provideRouter([])] });
 	});
 
@@ -26,6 +27,12 @@ describe('route guards', () => {
 
 	it('authGuard sends an expired session to /login', () => {
 		signIn(makeUser(), -1000);
+		expect(url(run(authGuard))).toBe('/login');
+	});
+
+	it('authGuard reads the token from sessionStorage, not localStorage', () => {
+		signIn(makeUser());
+		sessionStorage.clear();
 		expect(url(run(authGuard))).toBe('/login');
 	});
 

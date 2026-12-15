@@ -5,9 +5,10 @@ import {
 	provideBrowserGlobalErrorListeners,
 	provideZonelessChangeDetection
 } from '@angular/core';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
+import { authInterceptor } from './shared/services/auth.interceptor';
 import { ApiStatusService } from './shared/services/api-status.service';
 
 export const appConfig: ApplicationConfig = {
@@ -15,7 +16,7 @@ export const appConfig: ApplicationConfig = {
 		provideBrowserGlobalErrorListeners(),
 		provideZonelessChangeDetection(),
 		provideRouter(routes),
-		provideHttpClient(withFetch()),
+		provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
 		// Wake the free API server while the visitor reads the first page (ADR 0008). Not awaited.
 		provideAppInitializer(() => inject(ApiStatusService).warmUp())
 	]

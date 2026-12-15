@@ -1,116 +1,84 @@
 <div class="backdrop">
 	<div class="login modal">
-		<h2 class="login__header">Login page</h2>
+		<h2 class="login__header">{{ mode() === 'login' ? 'Sign in' : 'Create an account' }}</h2>
 
-		<form [formGroup]="loginForm" (ngSubmit)="singIn()" class="login__form form">
-			<div
-				[ngClass]="{ 'form__control-invalid': loginForm.get('email')?.invalid && loginForm.get('email')?.touched }"
-				class="form__control">
-				<label for="email">
-					Email:
-					@if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
-						<span>error</span>
+		<form [formGroup]="loginForm" (ngSubmit)="submit()" novalidate class="login__form form">
+			<div [ngClass]="{ 'form__control-invalid': invalid('email') }" class="form__control">
+				<label for="email">Email</label>
+				<input
+					[attr.aria-invalid]="invalid('email')"
+					id="email"
+					type="email"
+					autocomplete="email"
+					placeholder="you@example.com"
+					formControlName="email"
+					aria-describedby="email-error" />
+				<div id="email-error" class="message-error">
+					@if (invalid('email')) {
+						<small>{{ serverErrors().email ?? 'Enter a valid email address.' }}</small>
 					}
-				</label>
+				</div>
+			</div>
 
-				<input id="email" type="email" placeholder="Enter email" formControlName="email" />
-				<div class="message-error">
-					@if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
+			<div [ngClass]="{ 'form__control-invalid': invalid('password') }" class="form__control">
+				<label for="password">Password</label>
+				<input
+					[attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+					[attr.aria-invalid]="invalid('password')"
+					id="password"
+					type="password"
+					formControlName="password"
+					aria-describedby="password-error" />
+				<div id="password-error" class="message-error">
+					@if (invalid('password')) {
 						<small>
-							@if (loginForm.get('email')?.errors?.['required']) {
-								<div>Can not be empty.</div>
-							}
-							@if (loginForm.get('email')?.errors?.['email']) {
-								<div>Isn't email.</div>
-							}
-							@if (loginForm.get('email')?.errors?.['restrictedDomain']) {
-								<div>Supports domains: {{ loginForm.get('email')?.errors?.['supportsDomains'] }}.</div>
-							}
-							@if (loginForm.get('email')?.errors?.['lengthAfterAt']) {
-								<div>
-									Max length after &#64; is {{ loginForm.get('email')?.errors?.['maxLength'] }} symbols current length is
-									{{ loginForm.get('email')?.errors?.['currentLength'] }}.
-								</div>
-							}
-							@if (loginForm.get('email')?.errors?.['dotsBeforeAt']) {
-								<div>Allowed dots before &#64; is {{ loginForm.get('email')?.errors?.['allowedDotsBeforeAt'] }}.</div>
+							@if (serverErrors().password) {
+								{{ serverErrors().password }}
+							} @else if (mode() === 'register') {
+								At least {{ minPasswordLength }} characters.
+							} @else {
+								Enter your password.
 							}
 						</small>
 					}
 				</div>
 			</div>
 
-			<div
-				[ngClass]="{ 'form__control-invalid': loginForm.get('password')?.invalid && loginForm.get('password')?.touched }"
-				class="form__control">
-				<label for="password">
-					Password:
-					@if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
-						<span>error</span>
-					}
-				</label>
-				<input id="password" type="password" placeholder="Enter password" formControlName="password" />
-				<div class="message-error">
-					@if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
-						<small>
-							@if (loginForm.get('password')?.errors?.['required']) {
-								<div>Can not be empty.</div>
-							}
-							@if (loginForm.get('password')?.errors?.['minlength']) {
-								<div>
-									Required length more than {{ loginForm.get('password')?.errors?.['minlength']['requiredLength'] }} symbols
-									current length {{ loginForm.get('password')?.errors?.['minlength']['actualLength'] }}.
-								</div>
-							}
-							@if (loginForm.get('password')?.errors?.['pattern']) {
-								<div>One uppercase letter, one number, one special symbol. $ % . & !</div>
-							}
-						</small>
-					}
-				</div>
-			</div>
-
-			<div
-				[ngClass]="{ 'form__control-invalid': loginForm.get('name')?.invalid && loginForm.get('name')?.touched }"
-				class="form__control">
-				@if (loginForm.get('email')?.touched && !checkRegisteredStatus()) {
-					<div>
-						<label for="name">Name: </label>
-						<input id="name" type="text" placeholder="Enter name" formControlName="name" />
-						<div class="message-error">
-							@if (loginForm.get('name')?.invalid && loginForm.get('name')?.touched) {
-								<small>
-									@if (loginForm.get('name')?.errors?.['required']) {
-										<div>Can not be empty.</div>
-									}
-									@if (loginForm.get('name')?.errors?.['minlength']) {
-										<div>
-											required length more than {{ loginForm.get('name')?.errors?.['minlength']['requiredLength'] }} symbols
-											current length {{ loginForm.get('name')?.errors?.['minlength']['actualLength'] }}
-										</div>
-									}
-									@if (loginForm.get('name')?.errors?.['pattern']?.['requiredPattern']) {
-										<div>Only kebab-case or camelCase</div>
-									}
-								</small>
-							}
-						</div>
+			@if (mode() === 'register') {
+				<div [ngClass]="{ 'form__control-invalid': invalid('name') }" class="form__control">
+					<label for="name">Name (optional)</label>
+					<input
+						[attr.aria-invalid]="invalid('name')"
+						id="name"
+						type="text"
+						autocomplete="nickname"
+						formControlName="name"
+						aria-describedby="name-error" />
+					<div id="name-error" class="message-error">
+						@if (invalid('name')) {
+							<small>{{ serverErrors().name ?? 'At most ' + maxNameLength + ' characters.' }}</small>
+						}
 					</div>
-				}
-			</div>
+				</div>
+			}
+
+			<p role="alert" class="login__error">{{ formError() }}</p>
 
 			<div class="form__buttons">
-				<button [disabled]="loginForm.get('email')?.invalid || submitted || !isRegistered" type="submit" class="btn btn-orange">
-					Sign in
+				<button [disabled]="submitting()" type="submit" class="btn btn-orange">
+					{{ mode() === 'login' ? 'Sign in' : 'Create account' }}
 				</button>
-				<button
-					[disabled]="loginForm.invalid || submitted || isRegistered"
-					(click)="registrationNewUser()"
-					type="button"
-					class="btn btn-orange">
-					Create new
+				<button [disabled]="submitting()" (click)="tryDemo()" type="button" class="btn btn-orange login__demo">
+					Try the demo
 				</button>
 			</div>
 		</form>
+
+		<p class="login__switch">
+			{{ mode() === 'login' ? 'No account yet?' : 'Already registered?' }}
+			<button [disabled]="submitting()" (click)="toggleMode()" type="button" class="login__switch-button">
+				{{ mode() === 'login' ? 'Create one' : 'Sign in' }}
+			</button>
+		</p>
 	</div>
 </div>

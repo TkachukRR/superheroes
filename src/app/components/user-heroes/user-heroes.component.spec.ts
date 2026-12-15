@@ -7,6 +7,7 @@ import { makeHero, makeUser, signIn } from '../../../testing/heroes';
 describe('UserHeroesComponent', () => {
 	beforeEach(() => {
 		localStorage.clear();
+		sessionStorage.clear();
 		const batman = {
 			...makeHero(1, 'Batman'),
 			fights: [

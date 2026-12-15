@@ -3,16 +3,10 @@ import { PowerupsNames, PowerupsTitles } from './powersups.enums';
 export interface RegisteredUser {
 	id: number;
 	email: string;
-	password: string;
 	name: string;
 	favourites: Hero[] | [];
 	selectedHero: string;
 	powerUps: AvailablePowerup[] | [];
-}
-
-export interface Session {
-	email: string;
-	expDate: Date;
 }
 
 export interface Hero {
@@ -82,5 +76,4 @@ export interface SortedFights {
 
 export interface ActiveUser {
 	userId: number;
-	expDate: Date;
 }

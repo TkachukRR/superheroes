@@ -14,6 +14,7 @@ describe('UserBattlesHistoryComponent', () => {
 
 	beforeEach(async () => {
 		localStorage.clear();
+		sessionStorage.clear();
 		const batman = {
 			...makeHero(1, 'Batman'),
 			fights: [
