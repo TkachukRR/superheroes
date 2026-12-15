@@ -90,6 +90,34 @@ describe('HeroesService search', () => {
 		expect(service.heroes()).toEqual([]);
 		expect(service.isSuccessfulSearch()).toBe(false);
 		expect(service.loading()).toBe(false);
+		expect(service.searchFailed()).toBe(false);
+		expect(service.searchWarning('zzz')).toBe('No hero name contains "zzz".');
+	});
+
+	it('a SuperHero API error other than "not found" (e.g. a rejected token) is a server failure', async () => {
+		const result = service.search('bat');
+		http.expectOne(request => request.url.endsWith('/search/bat')).flush({ response: 'error', error: 'access denied' });
+
+		expect(await result).toBe(false);
+		expect(service.searchFailed()).toBe(true);
+	});
+
+	it('ignores the answer to a search that a newer one replaced', async () => {
+		const first = service.search('bat');
+		const second = service.search('sup');
+		http
+			.expectOne(request => request.url.endsWith('/search/sup'))
+			.flush({
+				response: 'success',
+				'results-for': 'sup',
+				results: [makeHero(2, 'Superman')]
+			});
+		http.expectOne(request => request.url.endsWith('/search/bat')).flush('', { status: 503, statusText: 'Service Unavailable' });
+
+		expect(await second).toBe(true);
+		expect(await first).toBe(true);
+		expect(service.heroes().map(hero => hero.name)).toEqual(['Superman']);
+		expect(service.searchFailed()).toBe(false);
 	});
 
 	it('clears the heroes when the request fails', async () => {
@@ -99,6 +127,8 @@ describe('HeroesService search', () => {
 		expect(await result).toBe(false);
 		expect(service.loading()).toBe(false);
 		expect(service.isSuccessfulSearch()).toBe(false);
+		expect(service.searchFailed()).toBe(true);
+		expect(service.searchWarning('bat')).toBe('The server did not answer. Try again in a minute.');
 	});
 
 	it('loads one hero by id', () => {

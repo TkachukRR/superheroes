@@ -43,12 +43,27 @@ export class BattlePageComponent implements OnInit {
 	public readonly gotPowerups = signal<string[]>([]);
 	/** Power-up spends the API has not confirmed yet; the fight waits for them so their bonus counts. */
 	public readonly pendingSpends = signal(0);
+	/** True when a fighter could not be loaded; the page offers to try again instead of spinning forever. */
+	public readonly loadFailed = signal(false);
+	/** Requests in flight, so "Try again" retries only the fighter that failed, never one still loading. */
+	private heroLoading = false;
+	private opponentLoading = false;
 	/** Counts fights, so a reward the API stores after "Fight again" is not shown for the next fight. */
 	private round = 0;
 
 	public ngOnInit(): void {
-		this.setHero();
-		this.setOpponent();
+		this.loadFighters();
+	}
+
+	/** Loads whichever fighter is still missing. */
+	public loadFighters(): void {
+		this.loadFailed.set(false);
+		if (!this.hero() && !this.heroLoading) {
+			this.setHero();
+		}
+		if (!this.opponent() && !this.opponentLoading) {
+			this.setOpponent();
+		}
 	}
 
 	public fight() {
@@ -120,6 +135,7 @@ export class BattlePageComponent implements OnInit {
 	/** A new opponent; the hero is loaded again too, so the power-up bonuses of the last fight are gone. */
 	public fightAgain(): void {
 		this.round++;
+		this.loadFailed.set(false);
 		this.showWinner.set(false);
 		this.winner.set(undefined);
 		this.gotPowerups.set([]);
@@ -135,9 +151,19 @@ export class BattlePageComponent implements OnInit {
 	}
 
 	private setHero() {
-		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe(response => {
-			if (response.response === 'success') {
-				this.hero.set(response);
+		this.heroLoading = true;
+		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe({
+			next: response => {
+				this.heroLoading = false;
+				if (response.response === 'success') {
+					this.hero.set(response);
+				} else {
+					this.loadFailed.set(true);
+				}
+			},
+			error: () => {
+				this.heroLoading = false;
+				this.loadFailed.set(true);
 			}
 		});
 	}
@@ -145,8 +171,19 @@ export class BattlePageComponent implements OnInit {
 	private setOpponent() {
 		const randomOpponentId = this.number.getRandomNumber(MIN_HERO_ID, MAX_HERO_ID);
 
-		this.heroesService.getById(randomOpponentId).subscribe(response => {
-			if (response.response === 'success') {
+		this.opponentLoading = true;
+		this.heroesService.getById(randomOpponentId).subscribe({
+			error: () => {
+				this.opponentLoading = false;
+				this.loadFailed.set(true);
+			},
+			next: response => {
+				this.opponentLoading = false;
+				if (response.response !== 'success') {
+					this.loadFailed.set(true);
+
+					return;
+				}
 				const powerstatKeys = Object.values(PowerupsNames);
 				powerstatKeys.map(key => {
 					if (response.powerstats[key] === 'null') {

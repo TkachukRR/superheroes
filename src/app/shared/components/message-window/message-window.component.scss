@@ -1,0 +1,16 @@
+.toast {
+	position: fixed;
+	z-index: 20;
+	top: 16px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: calc(100vw - 24px);
+	text-align: center;
+	// Clicks go through to the page under the toast.
+	pointer-events: none;
+
+	.message {
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+	}
+}

@@ -114,7 +114,7 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 - `/api/heroes/*` allows 30 requests per minute per client IP, so one visitor cannot use up the server's SuperHero API quota; an upstream error or timeout (15 s) is a 502.
 - Passwords are hashed with ASP.NET Core Identity's `PasswordHasher` (PBKDF2). Every token carries the user's token version; logout increments it, so old tokens get 401.
 - Secrets come only from environment variables (`api/.env` locally, git-ignored). The API refuses to start without `ConnectionStrings__Default` and a `Jwt__SigningKey` of at least 32 bytes.
-- Deploy (stage 2, in progress): [`render.yaml`](render.yaml) is a Render Blueprint for a free Docker web service in Frankfurt; the database is Neon Free. Render asks for `ConnectionStrings__Default` and `SuperHero__Token` when the Blueprint is created and generates `Jwt__SigningKey` itself. Behind Render the client IP for rate limits comes from the `True-Client-IP` header (`Proxy__ClientIpHeader`).
+- Deploy: [`render.yaml`](render.yaml) is a Render Blueprint for a free Docker web service in Frankfurt; the database is Neon Free. The free service sleeps after 15 min without requests; the first request after that took 24–29 s in four measurements, later ones 0.2–1 s ([ADR 0006](docs/adr/0006-free-hosting-render-neon.md#what-cold-start-means-here)). Render asks for `ConnectionStrings__Default` and `SuperHero__Token` when the Blueprint is created and generates `Jwt__SigningKey` itself. Behind Render the client IP for rate limits comes from the `True-Client-IP` header (`Proxy__ClientIpHeader`).
 
 ## Routes
 
