@@ -105,7 +105,7 @@ describe('BattlePageComponent', () => {
 		expect(fixture.nativeElement.querySelector('.powerups')).toBeNull();
 	});
 
-	it('takes the bonus back when the API refuses to spend the power-up', async () => {
+	it('gives no bonus when the API refuses to spend the power-up', async () => {
 		await open(50, 40, [{ title: PowerupsTitles.Power, powerName: PowerupsNames.Power, addPowerfull: 10, quantity: 1 }]);
 		api.state.powerups = [];
 		api.failNext = true;
@@ -115,5 +115,20 @@ describe('BattlePageComponent', () => {
 
 		expect(fixture.componentInstance.hero()?.powerstats.power).toBe('50');
 		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([]);
+	});
+
+	it('announces only the power-ups the API stored', async () => {
+		await open(50, 40);
+		vi.useFakeTimers();
+		// Random powers 0 and 0, two power-ups: Mjolnir (index 3), Flash boots (index 4); the first one fails.
+		random.push(0, 0, 2, 3, 4);
+		api.failNext = true;
+
+		fixture.componentInstance.fight();
+		await vi.advanceTimersByTimeAsync(3100);
+		await fixture.whenStable();
+
+		expect(fixture.componentInstance.gotPowerups()).toEqual([PowerupsTitles.Speed]);
+		expect(api.state.powerups.map(powerup => powerup.title)).toEqual([PowerupsTitles.Speed]);
 	});
 });
