@@ -98,6 +98,30 @@ describe('BattlePageComponent', () => {
 		expect(api.state.battles[0].win).toBe(false);
 	});
 
+	it('a reward the API stores after "Fight again" is not shown for the next fight', async () => {
+		await open(50, 40);
+		vi.useFakeTimers();
+		// Random powers 0 and 0, one power-up: Mjolnir (index 3).
+		random.push(0, 0, 1, 3);
+		const slow = new Subject<void>();
+		api.hold = slow;
+		fixture.componentInstance.fight();
+		api.hold = null;
+		vi.advanceTimersByTime(3100);
+		fixture.detectChanges();
+		vi.useRealTimers();
+
+		random.push(9);
+		fixture.componentInstance.fightAgain();
+		http.expectOne(request => request.url.endsWith('/70')).flush(makeHero(70, 'Batman', 50));
+		http.expectOne(request => request.url.endsWith('/9')).flush(makeHero(9, 'Bane', 30));
+		slow.next();
+		await fixture.whenStable();
+
+		expect(api.state.powerups.map(powerup => powerup.title)).toEqual([PowerupsTitles.Power]);
+		expect(fixture.componentInstance.gotPowerups()).toEqual([]);
+	});
+
 	it('equal power is a draw, and "Fight again" brings a new opponent', async () => {
 		// 6 × 50 against 5 × 60: the opponent's "null" combat counts as 0.
 		await open(50, 60);

@@ -43,6 +43,8 @@ export class BattlePageComponent implements OnInit {
 	public readonly gotPowerups = signal<string[]>([]);
 	/** Power-up spends the API has not confirmed yet; the fight waits for them so their bonus counts. */
 	public readonly pendingSpends = signal(0);
+	/** Counts fights, so a reward the API stores after "Fight again" is not shown for the next fight. */
+	private round = 0;
 
 	public ngOnInit(): void {
 		this.setHero();
@@ -55,6 +57,7 @@ export class BattlePageComponent implements OnInit {
 		if (!hero || !opponent || this.pendingSpends()) {
 			return;
 		}
+		const round = ++this.round;
 		const heroPower = this.calculatePower(hero);
 		const opponentPower = this.calculatePower(opponent);
 
@@ -85,7 +88,7 @@ export class BattlePageComponent implements OnInit {
 				const randomPowerup = getRandomPowerup();
 				// Announced only once the API has stored it.
 				void this.userSession.addPowerup(randomPowerup as AvailablePowerup).then(saved => {
-					if (saved) {
+					if (saved && round === this.round) {
 						this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
 					}
 				});
@@ -116,6 +119,7 @@ export class BattlePageComponent implements OnInit {
 
 	/** A new opponent; the hero is loaded again too, so the power-up bonuses of the last fight are gone. */
 	public fightAgain(): void {
+		this.round++;
 		this.showWinner.set(false);
 		this.winner.set(undefined);
 		this.gotPowerups.set([]);
