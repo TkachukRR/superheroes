@@ -22,12 +22,17 @@ export class HeroSearchPageComponent implements OnInit {
 	public _keyboardButtonValue = 'A';
 
 	public ngOnInit(): void {
-		this.heroesService.loading.set(false);
-		this.heroesService.isSuccessfulSearch.set(false);
-
 		this.searchForm = new FormGroup({
 			searchInput: new FormControl('super', [Validators.required, Validators.pattern(/^[a-zA-Z]+$/)])
 		});
+		// Coming back to the page keeps the last results instead of starting over with "super".
+		if (this.heroesService.isSuccessfulSearch() && !this.heroesService.loading()) {
+			this.searchForm.reset();
+
+			return;
+		}
+		this.heroesService.loading.set(false);
+		this.heroesService.isSuccessfulSearch.set(false);
 		void this.searchHero();
 		this.searchForm.reset();
 	}

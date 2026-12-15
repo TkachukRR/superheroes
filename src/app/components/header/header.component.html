@@ -2,5 +2,7 @@
 	<h1 class="title">
 		<a routerLink="/" class="title__link">Super Heroes</a>
 	</h1>
-	<a routerLink="/battle" class="btn button__battle">Battle</a>
+	@if (!onLoginPage()) {
+		<a routerLink="/battle" class="btn button__battle">Battle</a>
+	}
 </div>

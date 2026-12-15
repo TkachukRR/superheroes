@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
+import { provideRouter } from '@angular/router';
 import { BattlePageComponent } from './battle-page.component';
 import { RandomNumberService } from '../../shared/services/random-number.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
@@ -22,7 +23,11 @@ describe('BattlePageComponent', () => {
 		api = fakeApi({ favourites: [makeHero(70, 'Batman')], selectedHeroId: '70', powerups });
 		TestBed.configureTestingModule({
 			imports: [BattlePageComponent],
-			providers: [...api.providers, { provide: RandomNumberService, useValue: { getRandomNumber: () => random.shift() ?? 0 } }]
+			providers: [
+				provideRouter([]),
+				...api.providers,
+				{ provide: RandomNumberService, useValue: { getRandomNumber: () => random.shift() ?? 0 } }
+			]
 		});
 		http = TestBed.inject(HttpTestingController);
 		await signIn();
@@ -68,7 +73,7 @@ describe('BattlePageComponent', () => {
 		await fixture.whenStable();
 
 		expect(text()).toContain('BATMAN WIN');
-		expect(text()).toContain(`added powerups: ${PowerupsTitles.Power},${PowerupsTitles.Speed}`);
+		expect(text()).toContain(`New power-ups: ${PowerupsTitles.Power}, ${PowerupsTitles.Speed}`);
 		expect(api.state.battles[0]).toEqual(
 			expect.objectContaining({ heroId: '70', heroName: 'Batman', opponentName: 'Joker', win: true })
 		);
@@ -91,6 +96,31 @@ describe('BattlePageComponent', () => {
 		expect(text()).toContain('JOKER WIN');
 		expect(TestBed.inject(UserSessionService).getBattles()[0].win).toBe(false);
 		expect(api.state.battles[0].win).toBe(false);
+	});
+
+	it('equal power is a draw, and "Fight again" brings a new opponent', async () => {
+		// 6 × 50 against 5 × 60: the opponent's "null" combat counts as 0.
+		await open(50, 60);
+		vi.useFakeTimers();
+		random.push(0, 0);
+
+		fixture.componentInstance.fight();
+		fixture.detectChanges();
+		vi.advanceTimersByTime(3100);
+		await fixture.whenStable();
+		expect(text()).toContain('DRAW');
+		expect(text()).not.toContain('WIN');
+
+		vi.useRealTimers();
+		random.push(9);
+		(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.winner__actions button')!.click();
+		http.expectOne(request => request.url.endsWith('/70')).flush(makeHero(70, 'Batman', 50));
+		http.expectOne(request => request.url.endsWith('/9')).flush(makeHero(9, 'Bane', 30));
+		await fixture.whenStable();
+
+		expect(fixture.nativeElement.querySelector('.winner')).toBeNull();
+		expect(text()).toContain('BANE');
+		expect((fixture.nativeElement as HTMLElement).querySelector('.winner__actions')).toBeNull();
 	});
 
 	it('a power-up adds 10 to the stat and is spent', async () => {

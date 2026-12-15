@@ -19,10 +19,11 @@ const POWERUP_BONUS = 10;
 import { FighterComponent } from '../fighter/fighter.component';
 import { TimerComponent } from '../timer/timer.component';
 import { UpperCasePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 @Component({
 	selector: 'app-battle-page',
-	imports: [FighterComponent, TimerComponent, UpperCasePipe],
+	imports: [FighterComponent, TimerComponent, UpperCasePipe, RouterLink],
 	templateUrl: './battle-page.component.html',
 	styleUrls: ['./battle-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -111,6 +112,17 @@ export class BattlePageComponent implements OnInit {
 				? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + POWERUP_BONUS}` } }
 				: hero
 		);
+	}
+
+	/** A new opponent; the hero is loaded again too, so the power-up bonuses of the last fight are gone. */
+	public fightAgain(): void {
+		this.showWinner.set(false);
+		this.winner.set(undefined);
+		this.gotPowerups.set([]);
+		this.hero.set(undefined);
+		this.opponent.set(undefined);
+		this.setHero();
+		this.setOpponent();
 	}
 
 	public onTimerFinished() {

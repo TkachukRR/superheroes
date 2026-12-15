@@ -63,4 +63,16 @@ describe('UserHeroesComponent', () => {
 		element.querySelector<HTMLButtonElement>('.hero__buttons-more')!.click();
 		expect(navigate).toHaveBeenCalledWith(['/hero-info', 'Batman']);
 	});
+
+	it('with no favourites, says so and links to the search', async () => {
+		TestBed.resetTestingModule();
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...fakeApi().providers] });
+		await signIn();
+		const fixture = TestBed.createComponent(UserHeroesComponent);
+		await fixture.whenStable();
+		const element = fixture.nativeElement as HTMLElement;
+
+		expect(element.textContent).toContain('No favourite heroes yet.');
+		expect(element.querySelector('.empty a')?.getAttribute('href')).toBe('/user/search');
+	});
 });
