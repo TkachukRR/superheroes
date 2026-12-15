@@ -13,6 +13,9 @@ import {
 	MIN_HERO_RANDOM_POWER,
 	MIN_OPPONENT_RANDOM_POWER
 } from './battle-page.constants';
+/** Every power-up adds this much to its stat (the API's PowerupBonus). */
+const POWERUP_BONUS = 10;
+
 import { FighterComponent } from '../fighter/fighter.component';
 import { TimerComponent } from '../timer/timer.component';
 import { UpperCasePipe } from '@angular/common';
@@ -89,11 +92,18 @@ export class BattlePageComponent implements OnInit {
 		}
 	}
 
-	public addPower(powerupName: PowerupsNames) {
+	public async addPower(powerupName: PowerupsNames) {
+		this.changeStat(powerupName, POWERUP_BONUS);
+		// If the API refuses (e.g. another tab spent the last one), the bonus is taken back.
+		if (!(await this.userSession.usePowerup(powerupName))) {
+			this.changeStat(powerupName, -POWERUP_BONUS);
+		}
+	}
+
+	private changeStat(powerupName: PowerupsNames, by: number) {
 		this.hero.update(hero =>
-			hero ? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + 10}` } } : hero
+			hero ? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + by}` } } : hero
 		);
-		void this.userSession.usePowerup(powerupName);
 	}
 
 	public onTimerFinished() {

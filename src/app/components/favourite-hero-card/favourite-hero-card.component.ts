@@ -53,6 +53,6 @@ export class FavouriteHeroCardComponent {
 	}
 
 	public showHeroInfo(heroName: string) {
-		void this.router.navigate(['/hero-info', heroName]);
+		void this.router.navigate(['/hero-info', heroName.trim().replace(' ', '_')]);
 	}
 }

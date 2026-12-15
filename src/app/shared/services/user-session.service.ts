@@ -16,6 +16,7 @@ export function forgetLegacyUserStore(): void {
 
 /**
  * The signed-in user's favourites, selected hero, power-ups and battle history, stored by the API.
+ * Every change resolves to false when the API refused it.
  * The state lives in signals and is replaced immutably, so every OnPush view that reads it
  * (e.g. all hero cards on the page) re-renders when it changes. Changes are shown at once and
  * sent to the API; if the API refuses one, the state is loaded again from the server.
@@ -39,6 +40,10 @@ export class UserSessionService {
 	public ensureLoaded(): Promise<void> {
 		const token = this.auth.token();
 		if (token !== this.loadedFor || !this.loading) {
+			if (token !== this.loadedFor) {
+				// Another sign-in: never show the previous user's data, even if this load fails.
+				this.reset();
+			}
 			this.loadedFor = token;
 			this.loading = this.load().catch(() => {
 				this.loading = null;
@@ -65,13 +70,13 @@ export class UserSessionService {
 		return this.battles();
 	}
 
-	public addToFavourites(hero: Hero): Promise<void> {
+	public addToFavourites(hero: Hero): Promise<boolean> {
 		this.favourites.update(heroes => [...heroes, hero]);
 
 		return this.send(this.http.post(`${ME_URL}/favourites`, hero));
 	}
 
-	public removeFromFavourites(id: string): Promise<void> {
+	public removeFromFavourites(id: string): Promise<boolean> {
 		this.favourites.update(heroes => heroes.filter(hero => hero.id !== id));
 		// The API also clears the selection when the selected hero is removed.
 		this.me.update(me => (me?.selectedHeroId === id ? { ...me, selectedHeroId: null } : me));
@@ -80,9 +85,9 @@ export class UserSessionService {
 	}
 
 	/** Only a favourite can be selected, so a hero that is not one is added first. */
-	public async selectHero(hero: Hero): Promise<void> {
-		if (!this.favourites().some(favourite => favourite.id === hero.id)) {
-			await this.addToFavourites(hero);
+	public async selectHero(hero: Hero): Promise<boolean> {
+		if (!this.favourites().some(favourite => favourite.id === hero.id) && !(await this.addToFavourites(hero))) {
+			return false;
 		}
 		this.me.update(me => (me ? { ...me, selectedHeroId: hero.id } : me));
 
@@ -90,7 +95,8 @@ export class UserSessionService {
 	}
 
 	/** Spends one power-up and drops it from the list when none are left. */
-	public usePowerup(powerName: string): Promise<void> {
+	/** Resolves to false when the API refused it (the state is reloaded then). */
+	public usePowerup(powerName: string): Promise<boolean> {
 		this.powerups.update(powerups =>
 			powerups
 				.map(powerup => (powerup.powerName === powerName ? { ...powerup, quantity: powerup.quantity - 1 } : powerup))
@@ -100,7 +106,7 @@ export class UserSessionService {
 		return this.send(this.http.post(`${ME_URL}/powerups/use`, { powerName }));
 	}
 
-	public addPowerup(powerup: AvailablePowerup): Promise<void> {
+	public addPowerup(powerup: AvailablePowerup): Promise<boolean> {
 		this.powerups.update(powerups =>
 			powerups.some(same => same.powerName === powerup.powerName && same.title === powerup.title)
 				? powerups.map(same =>
@@ -113,7 +119,7 @@ export class UserSessionService {
 		return this.send(this.http.post(`${ME_URL}/powerups`, { powerName, title, addPowerfull }));
 	}
 
-	public addBattle(hero: Hero, opponentName: string, win: boolean): Promise<void> {
+	public addBattle(hero: Hero, opponentName: string, win: boolean): Promise<boolean> {
 		const battle: Battle = {
 			id: 0,
 			heroId: hero.id,
@@ -125,6 +131,13 @@ export class UserSessionService {
 		this.battles.update(battles => [battle, ...battles]);
 
 		return this.send(this.http.post(`${ME_URL}/battles`, { heroId: hero.id, heroName: hero.name, opponentName, win }));
+	}
+
+	private reset(): void {
+		this.me.set(null);
+		this.favourites.set([]);
+		this.powerups.set([]);
+		this.battles.set([]);
 	}
 
 	private async load(): Promise<void> {
@@ -142,14 +155,18 @@ export class UserSessionService {
 		this.battles.set(data.battles);
 	}
 
-	/** Sends a change; if the API refuses it, warns and reloads the real state. */
-	private async send(request: Observable<unknown>): Promise<void> {
+	/** Sends a change; if the API refuses it, warns, reloads the real state and resolves to false. */
+	private async send(request: Observable<unknown>): Promise<boolean> {
 		try {
 			await firstValueFrom(request);
+
+			return true;
 		} catch {
 			this.message.warning('Could not save the change. Reloaded your data.');
 			this.loading = null;
 			await this.ensureLoaded();
+
+			return false;
 		}
 	}
 }
