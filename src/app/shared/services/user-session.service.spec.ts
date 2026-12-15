@@ -110,6 +110,27 @@ describe('UserSessionService', () => {
 		expect(session.getFavourites().length).toBe(1);
 	});
 
+	it("never shows the previous user's data when loading another account fails", async () => {
+		expect(session.getFavourites().length).toBe(1);
+		Object.defineProperty(api.state, 'favourites', {
+			configurable: true,
+			get: () => {
+				throw new Error('server down');
+			}
+		});
+		storeToken(3600_000, 'someone-else');
+		await session.ensureLoaded();
+
+		expect(session.getFavourites()).toEqual([]);
+		expect(session.getSelectedHero()).toBeUndefined();
+	});
+
+	it('resolves to false when the API refuses a change', async () => {
+		api.failNext = true;
+		expect(await session.usePowerup('power')).toBe(false);
+		expect(await session.addBattle(makeHero(1, 'Batman'), 'Joker', true)).toBe(true);
+	});
+
 	it('removes the old browser-only user store with its plain-text passwords', () => {
 		localStorage.setItem('registeredUsers', JSON.stringify([{ id: 1, email: '111', password: '111' }]));
 		localStorage.setItem('session', '{"userId":1}');

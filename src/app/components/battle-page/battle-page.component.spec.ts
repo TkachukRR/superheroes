@@ -104,4 +104,16 @@ describe('BattlePageComponent', () => {
 		expect(api.state.powerups).toEqual([]);
 		expect(fixture.nativeElement.querySelector('.powerups')).toBeNull();
 	});
+
+	it('takes the bonus back when the API refuses to spend the power-up', async () => {
+		await open(50, 40, [{ title: PowerupsTitles.Power, powerName: PowerupsNames.Power, addPowerfull: 10, quantity: 1 }]);
+		api.state.powerups = [];
+		api.failNext = true;
+
+		await fixture.componentInstance.addPower(PowerupsNames.Power);
+		await fixture.whenStable();
+
+		expect(fixture.componentInstance.hero()?.powerstats.power).toBe('50');
+		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([]);
+	});
 });
