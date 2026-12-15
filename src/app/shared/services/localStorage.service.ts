@@ -67,6 +67,9 @@ export class LocalStorageService {
 	 * Temporary: favourites, power-ups and battles move to the API in the next stage-3 step.
 	 */
 	public startSession(user: Pick<RegisteredUser, 'id' | 'email' | 'name'>): RegisteredUser {
+		// Records from the old browser-only login carry plain-text passwords: drop them.
+		const users = this.getRegisteredUsers().filter(registered => !('password' in registered));
+		localStorage.setItem('registeredUsers', JSON.stringify(users));
 		let stored = this.getFullUserInfoById(user.id);
 		if (!stored) {
 			stored = { id: user.id, email: user.email, name: user.name, favourites: [], selectedHero: '', powerUps: [] };

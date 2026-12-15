@@ -24,6 +24,8 @@ export interface Me {
 export const TOKEN_KEY = 'auth';
 export const AUTH_URL = `${environment.apiBaseUrl}/api/auth`;
 export const ME_URL = `${environment.apiBaseUrl}/api/me`;
+/** Logout is best effort: after this the token is dropped locally anyway. */
+export const LOGOUT_TIMEOUT_MS = 5_000;
 
 /**
  * Signs in against the API and keeps the JWT in sessionStorage.
@@ -53,7 +55,13 @@ export class AuthService {
 	/** Revokes the token on the server (best effort), forgets it here and opens the login page. */
 	public async logout(): Promise<void> {
 		if (this.token()) {
-			await firstValueFrom(this.http.post(`${AUTH_URL}/logout`, {}).pipe(catchError(() => of(null))));
+			// Bounded: a server that never answers must not keep the user signed in here.
+			await firstValueFrom(
+				this.http.post(`${AUTH_URL}/logout`, {}).pipe(
+					timeout(LOGOUT_TIMEOUT_MS),
+					catchError(() => of(null))
+				)
+			);
 		}
 		this.clear();
 		await this.router.navigate(['/login']);
@@ -91,7 +99,13 @@ export class AuthService {
 		sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
 		this.session.set(token);
 
-		return firstValueFrom(this.http.get<Me>(ME_URL).pipe(timeout(WARM_UP_TIMEOUT_MS)));
+		try {
+			return await firstValueFrom(this.http.get<Me>(ME_URL).pipe(timeout(WARM_UP_TIMEOUT_MS)));
+		} catch (error) {
+			// Without the profile the sign-in is not complete: do not leave a half-signed-in token behind.
+			this.clear();
+			throw error;
+		}
 	}
 }
 

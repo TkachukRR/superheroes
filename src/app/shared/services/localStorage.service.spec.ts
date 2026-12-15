@@ -36,6 +36,14 @@ describe('LocalStorageService', () => {
 		expect(storage.getRegisteredUsers().length).toBe(1);
 	});
 
+	it('drops records with plain-text passwords from the old browser-only login', () => {
+		localStorage.setItem('registeredUsers', JSON.stringify([{ ...makeUser({ id: 111 }), password: '111' }]));
+		storage.startSession({ id: 7, email: 'hero@gmail.com', name: 'hero' });
+
+		expect(localStorage.getItem('registeredUsers')).not.toContain('password');
+		expect(storage.getRegisteredUsers().map(user => user.id)).toEqual([7]);
+	});
+
 	it('starts a session for the API user, creating an empty record only the first time', () => {
 		const first = storage.startSession({ id: 7, email: 'hero@gmail.com', name: 'hero' });
 		expect(first).toEqual({ id: 7, email: 'hero@gmail.com', name: 'hero', favourites: [], selectedHero: '', powerUps: [] });
