@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { UserSessionService } from './user-session.service';
+import { UserSessionService, forgetLegacyUserStore } from './user-session.service';
 import { AuthService } from './auth.service';
 import { MessageService } from './message.service';
 import { AvailablePowerup } from '../interfaces';
@@ -108,5 +108,14 @@ describe('UserSessionService', () => {
 		Object.defineProperty(api.state, 'favourites', { configurable: true, writable: true, value: original });
 		await session.ensureLoaded();
 		expect(session.getFavourites().length).toBe(1);
+	});
+
+	it('removes the old browser-only user store with its plain-text passwords', () => {
+		localStorage.setItem('registeredUsers', JSON.stringify([{ id: 1, email: '111', password: '111' }]));
+		localStorage.setItem('session', '{"userId":1}');
+		localStorage.setItem('unrelated', 'kept');
+		forgetLegacyUserStore();
+
+		expect(Object.keys(localStorage)).toEqual(['unrelated']);
 	});
 });

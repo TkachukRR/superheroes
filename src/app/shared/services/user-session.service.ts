@@ -6,6 +6,14 @@ import { AuthService, ME_URL, Me } from './auth.service';
 import { MessageService } from './message.service';
 import { WARM_UP_TIMEOUT_MS } from './api-status.service';
 
+/** Keys of the old browser-only user store; `registeredUsers` held plain-text passwords. */
+export const LEGACY_STORAGE_KEYS = ['registeredUsers', 'session'];
+
+/** Removes what the old browser-only login left in localStorage. Runs once on app start. */
+export function forgetLegacyUserStore(): void {
+	LEGACY_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
+}
+
 /**
  * The signed-in user's favourites, selected hero, power-ups and battle history, stored by the API.
  * The state lives in signals and is replaced immutably, so every OnPush view that reads it

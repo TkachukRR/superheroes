@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { AUTH_URL, AuthService, ME_URL, TOKEN_KEY } from './auth.service';
+import { AUTH_URL, AuthService, LOGOUT_TIMEOUT_MS, ME_URL, TOKEN_KEY } from './auth.service';
 import { authInterceptor } from './auth.interceptor';
 import { MessageService } from './message.service';
 import { WARM_UP_TIMEOUT_MS } from './api-status.service';
@@ -129,6 +129,32 @@ describe('AuthService', () => {
 		http.expectOne(`${AUTH_URL}/logout`).error(new ProgressEvent('error'));
 		await loggedOut;
 
+		expect(auth.checkAuthenticated()).toBe(false);
+		expect(navigate).toHaveBeenCalledWith(['/login']);
+	});
+
+	it('does not keep the token when the profile cannot be loaded', async () => {
+		create();
+		const signedIn = auth.login('hero@gmail.com', 'password1');
+		http.expectOne(`${AUTH_URL}/login`).flush({ token: 'jwt-1', expiresAt: inOneHour() });
+		await Promise.resolve();
+		http.expectOne(ME_URL).flush(null, { status: 500, statusText: 'Server Error' });
+
+		await expect(signedIn).rejects.toMatchObject({ status: 500 });
+		expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+		expect(auth.checkAuthenticated()).toBe(false);
+	});
+
+	it('logout does not wait forever for a server that never answers', async () => {
+		vi.useFakeTimers();
+		sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: 'jwt-1', expiresAt: inOneHour() }));
+		create();
+		const loggedOut = auth.logout();
+		const request = http.expectOne(`${AUTH_URL}/logout`);
+		await vi.advanceTimersByTimeAsync(LOGOUT_TIMEOUT_MS);
+		await loggedOut;
+
+		expect(request.cancelled).toBe(true);
 		expect(auth.checkAuthenticated()).toBe(false);
 		expect(navigate).toHaveBeenCalledWith(['/login']);
 	});
