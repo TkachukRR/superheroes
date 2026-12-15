@@ -19,10 +19,11 @@ const POWERUP_BONUS = 10;
 import { FighterComponent } from '../fighter/fighter.component';
 import { TimerComponent } from '../timer/timer.component';
 import { UpperCasePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 @Component({
 	selector: 'app-battle-page',
-	imports: [FighterComponent, TimerComponent, UpperCasePipe],
+	imports: [FighterComponent, TimerComponent, UpperCasePipe, RouterLink],
 	templateUrl: './battle-page.component.html',
 	styleUrls: ['./battle-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -47,6 +48,8 @@ export class BattlePageComponent implements OnInit {
 	/** Requests in flight, so "Try again" retries only the fighter that failed, never one still loading. */
 	private heroLoading = false;
 	private opponentLoading = false;
+	/** Counts fights, so a reward the API stores after "Fight again" is not shown for the next fight. */
+	private round = 0;
 
 	public ngOnInit(): void {
 		this.loadFighters();
@@ -69,6 +72,7 @@ export class BattlePageComponent implements OnInit {
 		if (!hero || !opponent || this.pendingSpends()) {
 			return;
 		}
+		const round = ++this.round;
 		const heroPower = this.calculatePower(hero);
 		const opponentPower = this.calculatePower(opponent);
 
@@ -99,7 +103,7 @@ export class BattlePageComponent implements OnInit {
 				const randomPowerup = getRandomPowerup();
 				// Announced only once the API has stored it.
 				void this.userSession.addPowerup(randomPowerup as AvailablePowerup).then(saved => {
-					if (saved) {
+					if (saved && round === this.round) {
 						this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
 					}
 				});
@@ -126,6 +130,19 @@ export class BattlePageComponent implements OnInit {
 				? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + POWERUP_BONUS}` } }
 				: hero
 		);
+	}
+
+	/** A new opponent; the hero is loaded again too, so the power-up bonuses of the last fight are gone. */
+	public fightAgain(): void {
+		this.round++;
+		this.loadFailed.set(false);
+		this.showWinner.set(false);
+		this.winner.set(undefined);
+		this.gotPowerups.set([]);
+		this.hero.set(undefined);
+		this.opponent.set(undefined);
+		this.setHero();
+		this.setOpponent();
 	}
 
 	public onTimerFinished() {

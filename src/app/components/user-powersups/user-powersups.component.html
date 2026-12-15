@@ -11,5 +11,8 @@
 		}
 	</ul>
 } @else {
-	<div>You don't have available power ups.</div>
+	<div class="empty">
+		<p>No power-ups yet. Win a battle to get some.</p>
+		<a routerLink="/battle" class="btn btn-orange empty__action">Go to battle</a>
+	</div>
 }

@@ -4,10 +4,11 @@ import { UserSessionService } from '../../shared/services/user-session.service';
 import { FightHistory, SortedFights } from '../../shared/interfaces';
 import { SortProperty } from './user-battles-sort-property.enum';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 @Component({
 	selector: 'app-user-battles-history',
-	imports: [DatePipe],
+	imports: [DatePipe, RouterLink],
 	templateUrl: './user-battles-history.component.html',
 	styleUrls: ['./user-battles-history.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush

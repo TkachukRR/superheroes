@@ -60,4 +60,17 @@ describe('UserBattlesHistoryComponent', () => {
 		(fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('tbody .history__col-opponent')!.click();
 		expect(navigate).toHaveBeenCalledWith(['/hero-info', 'Joker']);
 	});
+
+	it('with no battles, shows a link to the battle instead of an empty table', async () => {
+		TestBed.resetTestingModule();
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...fakeApi().providers] });
+		await signIn();
+		fixture = TestBed.createComponent(UserBattlesHistoryComponent);
+		await fixture.whenStable();
+		const element = fixture.nativeElement as HTMLElement;
+
+		expect(element.querySelector('table')).toBeNull();
+		expect(element.textContent).toContain('No battles yet.');
+		expect(element.querySelector('.empty a')?.getAttribute('href')).toBe('/battle');
+	});
 });

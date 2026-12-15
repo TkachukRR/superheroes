@@ -68,27 +68,44 @@
 }
 
 .winner {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 16px;
+	padding: 24px 0;
+	text-align: center;
+
 	&__name {
 		font-size: 52px;
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
 		font-weight: 700;
 		color: red;
 		text-shadow: 2px 2px 4px #000000;
-		z-index: 999;
+		overflow-wrap: anywhere;
 	}
 	&__avatar {
-		height: 50%;
 		width: auto;
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
+		max-width: 100%;
+		max-height: 50vh;
 	}
 	&__powerups {
-		text-align: center;
+		padding: 8px 16px;
+		font-weight: 700;
+		background-color: rgba(255, 255, 255, 0.85);
+		border-radius: 5px;
+	}
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 12px;
+
+		.btn {
+			width: auto;
+			text-align: center;
+			color: inherit;
+			font-family: inherit;
+			font-size: 16px;
+		}
 	}
 }
 
@@ -104,6 +121,10 @@
 @media (max-width: 768px) {
 	.battle__span {
 		font-size: 96px;
+	}
+
+	.winner__name {
+		font-size: 36px;
 	}
 
 	.button__fight {

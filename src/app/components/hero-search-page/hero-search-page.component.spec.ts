@@ -122,4 +122,19 @@ describe('HeroSearchPageComponent', () => {
 
 		expect(warning).toHaveBeenCalled();
 	});
+
+	it('coming back to the page keeps the last results instead of searching "super" again', async () => {
+		fixture.componentInstance.searchForm.setValue({ searchInput: 'bat' });
+		element().querySelector('form')!.dispatchEvent(new Event('submit'));
+		found(search('bat'), 'bat', ['Batman']);
+		await fixture.whenStable();
+		fixture.destroy();
+
+		fixture = TestBed.createComponent(HeroSearchPageComponent);
+		fixture.detectChanges();
+		await fixture.whenStable();
+
+		http.expectNone(request => request.url.includes('/search/'));
+		expect(cards()).toEqual(['Batman']);
+	});
 });

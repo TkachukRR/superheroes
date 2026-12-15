@@ -75,6 +75,7 @@ describe('AppComponent', () => {
 	it('renders the header with the battle link and the toast area', async () => {
 		TestBed.configureTestingModule({ providers: [provideRouter([])] });
 		const fixture = TestBed.createComponent(AppComponent);
+		await TestBed.inject(Router).navigateByUrl('/');
 		await fixture.whenStable();
 		const element = fixture.nativeElement as HTMLElement;
 
@@ -82,5 +83,14 @@ describe('AppComponent', () => {
 		expect(element.querySelector('.button__battle')?.getAttribute('href')).toBe('/battle');
 		expect(element.querySelector('app-main-layout router-outlet')).not.toBeNull();
 		expect(element.querySelector('app-message-window')).not.toBeNull();
+	});
+
+	it('hides the battle link on the login page', async () => {
+		TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'login', children: [] }])] });
+		const fixture = TestBed.createComponent(AppComponent);
+		await TestBed.inject(Router).navigateByUrl('/login');
+		await fixture.whenStable();
+
+		expect((fixture.nativeElement as HTMLElement).querySelector('.button__battle')).toBeNull();
 	});
 });

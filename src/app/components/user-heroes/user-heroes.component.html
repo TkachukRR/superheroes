@@ -8,6 +8,11 @@
 	</ul>
 
 	@if (favouriteHeroes().length) {
-		<a routerLink="/user/search" class="btn button__add">+</a>
+		<a routerLink="/user/search" aria-label="Find more heroes" class="btn button__add">+</a>
+	} @else {
+		<div class="empty">
+			<p>No favourite heroes yet.</p>
+			<a routerLink="/user/search" class="btn btn-orange empty__action">Find heroes</a>
+		</div>
 	}
 </div>
