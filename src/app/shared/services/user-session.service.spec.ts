@@ -66,6 +66,20 @@ describe('UserSessionService', () => {
 		expect(api.state.favourites.map(hero => hero.id)).toEqual(['1', '2']);
 	});
 
+	it('shows a new selection before the API answers, and puts the stored one back if the API refuses', async () => {
+		const slow = new Subject<void>();
+		api.hold = slow;
+		const selecting = session.selectHero(makeHero(2, 'Superman'));
+		api.hold = null;
+		expect(session.getSelectedHero()).toBe('2');
+
+		api.failNext = true;
+		slow.next();
+		expect(await selecting).toBe(false);
+		expect(session.getSelectedHero()).toBe('1');
+		expect(api.state.selectedHeroId).toBe('1');
+	});
+
 	it('stacks the same power-up, adds a new one and spends them', async () => {
 		await session.addPowerup(mjolnir);
 		await session.addPowerup(mjolnir);

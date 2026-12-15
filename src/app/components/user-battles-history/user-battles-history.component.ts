@@ -38,65 +38,32 @@ export class UserBattlesHistoryComponent implements OnInit {
 		}));
 	}
 
+	/** A new column sorts ascending; the same column again flips the order. */
 	public sortBy(property: SortProperty) {
-		if (this.sortedFightsState.sorted === SortProperty.NotSorted || !this.sortedFightsState.isIncrease) {
-			switch (property) {
-				case SortProperty.Date:
-					this.sortedFights.sort((a, b) => a.date.getTime() - b.date.getTime());
-					break;
+		const ascending = this.sortedFightsState.sorted !== property || !this.sortedFightsState.isIncrease;
+		const compare: Record<string, (a: FightHistory, b: FightHistory) => number> = {
+			[SortProperty.Date]: (a, b) => a.date.getTime() - b.date.getTime(),
+			[SortProperty.Hero]: (a, b) => a.hero.localeCompare(b.hero),
+			[SortProperty.Opponent]: (a, b) => a.opponent.localeCompare(b.opponent),
+			[SortProperty.Win]: (a, b) => +a.win - +b.win
+		};
+		this.sortedFights = [...this.fights].sort((a, b) => (ascending ? 1 : -1) * compare[property](a, b));
+		this.sortedFightsState = { sorted: property, isIncrease: ascending };
+	}
 
-				case SortProperty.Hero:
-					this.sortedFights.sort((a, b) => a.hero.localeCompare(b.hero));
-					break;
+	public sortArrow(property: SortProperty): string {
+		const sort = this.ariaSort(property);
 
-				case SortProperty.Opponent:
-					this.sortedFights.sort((a, b) => a.opponent.localeCompare(b.opponent));
-					break;
+		return sort === 'ascending' ? ' ▲' : sort === 'descending' ? ' ▼' : '';
+	}
 
-				case SortProperty.Win:
-					this.sortedFights.sort((a, b) => +a.win - +b.win);
-					break;
-
-				default:
-					break;
-			}
-
-			this.sortedFightsState.sorted = property;
-			this.sortedFightsState.isIncrease = true;
-
-			return;
+	/** The value of `aria-sort` for a column header. */
+	public ariaSort(property: SortProperty): 'ascending' | 'descending' | 'none' {
+		if (this.sortedFightsState.sorted !== property) {
+			return 'none';
 		}
 
-		if (this.sortedFightsState.sorted !== SortProperty.NotSorted && this.sortedFightsState.isIncrease) {
-			switch (property) {
-				case SortProperty.Date:
-					this.sortedFights.sort((a, b) => b.date.getTime() - a.date.getTime());
-					break;
-
-				case SortProperty.Hero:
-					this.sortedFights.sort((a, b) => b.hero.localeCompare(a.hero));
-					break;
-
-				case SortProperty.Opponent:
-					this.sortedFights.sort((a, b) => b.opponent.localeCompare(a.opponent));
-					break;
-				case SortProperty.Win:
-					this.sortedFights.sort((a, b) => +b.win - +a.win);
-					break;
-
-				default:
-					break;
-			}
-
-			this.sortedFightsState.isIncrease = false;
-
-			return;
-		}
-
-		this.sortedFightsState.sorted = SortProperty.NotSorted;
-		this.sortedFightsState.isIncrease = false;
-
-		this.sortedFights = [...this.fights];
+		return this.sortedFightsState.isIncrease ? 'ascending' : 'descending';
 	}
 
 	public showHeroInfo(heroName: string) {

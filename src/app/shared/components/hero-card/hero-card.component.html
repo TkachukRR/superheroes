@@ -2,7 +2,10 @@
 	[ngClass]="{ green: checkIsFavourite() && !checkIsSelected(), orange: checkIsSelected() }"
 	(click)="showHeroInfo()"
 	class="card">
-	<h3 class="card__title hero__name">{{ hero().name }}</h3>
+	<h3 class="card__title hero__name">
+		<!-- The whole card opens the hero for a mouse; this link does it for the keyboard. -->
+		<a [routerLink]="heroLink()" (click)="$event.stopPropagation()" class="card__link">{{ hero().name }}</a>
+	</h3>
 
 	<div class="card__information">
 		<div class="card__image">
@@ -23,6 +26,7 @@
 				<button
 					[disabled]="checkIsSelected()"
 					[ngClass]="{ yellow: checkIsSelected() }"
+					[attr.aria-label]="(isSelected ? 'Selected for battle: ' : 'Select for battle: ') + hero().name"
 					(click)="addToSelected(); $event.stopPropagation()"
 					type="button"
 					class="btn hero__buttons-select">
@@ -30,6 +34,8 @@
 				</button>
 				<button
 					[ngClass]="{ red: checkIsFavourite() }"
+					[attr.aria-label]="(isFavourite ? 'Remove from favourites: ' : 'Add to favourites: ') + hero().name"
+					[attr.title]="isFavourite ? 'Remove from favourites' : 'Add to favourites'"
 					(click)="!isFavourite ? addToFavourite(hero()) : removeFromFavourites(hero().id); $event.stopPropagation()"
 					type="button"
 					class="btn hero__buttons-favourites">

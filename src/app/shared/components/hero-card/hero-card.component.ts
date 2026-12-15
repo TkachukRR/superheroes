@@ -1,12 +1,12 @@
 import { Component, ChangeDetectionStrategy, inject, input } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Hero } from '../../interfaces';
 import { UserSessionService } from '../../services/user-session.service';
 import { NgClass } from '@angular/common';
 
 @Component({
 	selector: 'app-hero-card',
-	imports: [NgClass],
+	imports: [NgClass, RouterLink],
 	templateUrl: './hero-card.component.html',
 	styleUrls: ['./hero-card.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -51,7 +51,11 @@ export class HeroCardComponent {
 		return this.isSelected;
 	}
 
+	public heroLink(): string[] {
+		return ['/hero-info', this.hero().name.trim().replace(' ', '_')];
+	}
+
 	public showHeroInfo() {
-		void this.router.navigate(['/hero-info', this.hero().name.trim().replace(' ', '_')]);
+		void this.router.navigate(this.heroLink());
 	}
 }
