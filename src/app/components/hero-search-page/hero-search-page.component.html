@@ -68,7 +68,7 @@
 				<div class="heroes__waiting">
 					@if (heroesService.searchFailed()) {
 						<p>The server did not answer.</p>
-						<button (click)="searchHero(lastSearch)" type="button" class="btn btn-orange heroes__retry">Try again</button>
+						<button (click)="retrySearch()" type="button" class="btn btn-orange heroes__retry">Try again</button>
 					} @else {
 						<p>No results.</p>
 						<p>Try another name.</p>

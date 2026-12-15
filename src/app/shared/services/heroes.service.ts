@@ -35,6 +35,8 @@ export class HeroesService {
 	public readonly loading = signal(false);
 	/** True when the last search got no answer from the server (not the same as "nothing found"). */
 	public readonly searchFailed = signal(false);
+	/** The last request, from the form or the on-screen keyboard, so "Try again" repeats exactly it. */
+	private lastSearch: { name: string; onlyStartingWith?: string } = { name: '' };
 	public readonly recentSearches = signal<string[]>([]);
 
 	public getByName(name: string) {
@@ -51,6 +53,7 @@ export class HeroesService {
 	 * Resolves to `false` when nothing was found or the request failed (`searchFailed` tells which).
 	 */
 	public search(name: string, onlyStartingWith?: string): Promise<boolean> {
+		this.lastSearch = { name, onlyStartingWith };
 		this.loading.set(true);
 		this.searchFailed.set(false);
 
@@ -87,8 +90,12 @@ export class HeroesService {
 		});
 	}
 
+	public retryLastSearch(): Promise<boolean> {
+		return this.search(this.lastSearch.name, this.lastSearch.onlyStartingWith);
+	}
+
 	/** The warning to show after a search that resolved to `false`. */
-	public searchWarning(name: string): string {
+	public searchWarning(name: string = this.lastSearch.name): string {
 		return this.searchFailed() ? 'The server did not answer. Try again in a minute.' : `No hero name contains "${name}".`;
 	}
 

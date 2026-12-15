@@ -98,6 +98,20 @@ describe('HeroSearchPageComponent', () => {
 		expect(element().querySelector('app-keyboard')).toBeNull();
 	});
 
+	it('"Try again" after a failed keyboard search repeats that letter search', async () => {
+		element().querySelector<HTMLButtonElement>('.search__keyboard')!.click();
+		await fixture.whenStable();
+		element().querySelectorAll<HTMLButtonElement>('.keyboard__button')[1].click();
+		search('B').flush('', { status: 503, statusText: 'Service Unavailable' });
+		await fixture.whenStable();
+
+		element().querySelector<HTMLButtonElement>('.heroes__retry')!.click();
+		found(search('B'), 'B', ['Batman', 'Abomination']);
+		await fixture.whenStable();
+
+		expect(cards()).toEqual(['Batman']);
+	});
+
 	it('the keyboard warns when no name starts with the letter', async () => {
 		const warning = vi.spyOn(TestBed.inject(MessageService), 'warning');
 		element().querySelector<HTMLButtonElement>('.search__keyboard')!.click();
