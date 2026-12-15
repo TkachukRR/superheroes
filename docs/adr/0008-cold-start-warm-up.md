@@ -21,4 +21,4 @@ The API sleeps after 15 min without traffic and takes about a minute to wake; th
 ## Consequences
 
 - The first visit after idle still waits up to ~1 min, but the visitor sees why.
-- Real cold and warm times are measured in stage 2 and written into the README.
+- Measured in stage 2: a cold start takes about 25–30 s, a warm `/health/ready` 0.2–1 s ([ADR 0006](0006-free-hosting-render-neon.md#what-cold-start-means-here)).
