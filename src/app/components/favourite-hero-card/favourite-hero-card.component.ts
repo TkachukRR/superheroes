@@ -1,8 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { Hero } from '../../shared/interfaces';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { LocalStorageService } from '../../shared/services/localStorage.service';
 import { NgClass } from '@angular/common';
 
 @Component({
@@ -12,30 +11,21 @@ import { NgClass } from '@angular/common';
 	styleUrls: ['./favourite-hero-card.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class FavouriteHeroCardComponent implements OnInit {
+export class FavouriteHeroCardComponent {
 	private userSession = inject(UserSessionService);
-	private storageService = inject(LocalStorageService);
 	private router = inject(Router);
 
 	public isFavourite = false;
 	public isSelected = false;
-	public fightsQuantity = 0;
-	public winsQuantity = 0;
-	public defeatsQuantity = 0;
 	public readonly hero = input.required<Hero>();
 
-	public ngOnInit(): void {
-		const hero = this.hero();
-		if (hero.fights) {
-			this.fightsQuantity = hero.fights?.length;
-			this.winsQuantity = hero.fights?.filter(fight => fight.win === 'true').length;
-			this.defeatsQuantity = hero.fights?.filter(fight => fight.win === 'false').length;
-		}
-	}
+	private readonly fights = computed(() => this.userSession.getBattles().filter(battle => battle.heroId === this.hero().id));
+	public readonly fightsQuantity = computed(() => this.fights().length);
+	public readonly winsQuantity = computed(() => this.fights().filter(battle => battle.win).length);
+	public readonly defeatsQuantity = computed(() => this.fights().filter(battle => !battle.win).length);
 
 	public removeFromFavourites(id: string) {
-		this.userSession.removeFromFavourites(id);
-		this.storageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+		void this.userSession.removeFromFavourites(id);
 	}
 
 	public setIsFavourite() {
@@ -48,15 +38,8 @@ export class FavouriteHeroCardComponent implements OnInit {
 		return this.isFavourite;
 	}
 
-	public addToSelected(id: string) {
-		this.userSession.setSelectedHero(id);
-		this.setIsFavourite();
-
-		if (!this.isFavourite) {
-			this.userSession.addToFavourites(this.hero());
-		}
-		this.storageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
-		this.setIsSelected();
+	public addToSelected() {
+		void this.userSession.selectHero(this.hero());
 	}
 
 	public setIsSelected() {
@@ -70,6 +53,6 @@ export class FavouriteHeroCardComponent implements OnInit {
 	}
 
 	public showHeroInfo(heroName: string) {
-		void this.router.navigate(['/hero-info', heroName]);
+		void this.router.navigate(['/hero-info', heroName.trim().replace(' ', '_')]);
 	}
 }

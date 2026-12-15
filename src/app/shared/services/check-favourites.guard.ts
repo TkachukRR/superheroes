@@ -4,11 +4,15 @@ import { UserSessionService } from './user-session.service';
 import { MessageService } from './message.service';
 
 /** Opens the battle page only when a hero has been chosen. */
-export const checkFavouritesGuard: CanActivateFn = () => {
-	if (inject(UserSessionService).getFavourites().length > 0) {
+export const checkFavouritesGuard: CanActivateFn = async () => {
+	const session = inject(UserSessionService);
+	const message = inject(MessageService);
+	const router = inject(Router);
+	await session.ensureLoaded();
+	if (session.getSelectedHero()) {
 		return true;
 	}
-	inject(MessageService).warning('Choose hero for battle.');
+	message.warning('Choose hero for battle.');
 
-	return inject(Router).createUrlTree(['/user', 'search']);
+	return router.createUrlTree(['/user', 'search']);
 };

@@ -4,7 +4,6 @@ import { PowerupsNames, PowerupsTitles } from '../../shared/powersups.enums';
 import { HeroesService } from '../../shared/services/heroes.service';
 import { RandomNumberService } from '../../shared/services/random-number.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { LocalStorageService } from '../../shared/services/localStorage.service';
 import {
 	MAX_HERO_ID,
 	MAX_HERO_RANDOM_POWER,
@@ -14,6 +13,9 @@ import {
 	MIN_HERO_RANDOM_POWER,
 	MIN_OPPONENT_RANDOM_POWER
 } from './battle-page.constants';
+/** Every power-up adds this much to its stat (the API's PowerupBonus). */
+const POWERUP_BONUS = 10;
+
 import { FighterComponent } from '../fighter/fighter.component';
 import { TimerComponent } from '../timer/timer.component';
 import { UpperCasePipe } from '@angular/common';
@@ -29,7 +31,6 @@ export class BattlePageComponent implements OnInit {
 	private userSession = inject(UserSessionService);
 	private heroesService = inject(HeroesService);
 	private number = inject(RandomNumberService);
-	private localStorageService = inject(LocalStorageService);
 
 	public readonly hero = signal<Hero | undefined>(undefined);
 	public readonly opponent = signal<Hero | undefined>(undefined);
@@ -39,6 +40,8 @@ export class BattlePageComponent implements OnInit {
 	public readonly winner = signal<Hero | undefined>(undefined);
 	public readonly showWinner = signal(false);
 	public readonly gotPowerups = signal<string[]>([]);
+	/** Power-up spends the API has not confirmed yet; the fight waits for them so their bonus counts. */
+	public readonly pendingSpends = signal(0);
 
 	public ngOnInit(): void {
 		this.setHero();
@@ -48,7 +51,7 @@ export class BattlePageComponent implements OnInit {
 	public fight() {
 		const hero = this.hero();
 		const opponent = this.opponent();
-		if (!hero || !opponent) {
+		if (!hero || !opponent || this.pendingSpends()) {
 			return;
 		}
 		const heroPower = this.calculatePower(hero);
@@ -79,26 +82,35 @@ export class BattlePageComponent implements OnInit {
 
 			for (let i = 0; i < winnerGetsPowerupsQuantity; i++) {
 				const randomPowerup = getRandomPowerup();
-				this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
-				this.userSession.addPowerup(randomPowerup as AvailablePowerup);
+				// Announced only once the API has stored it.
+				void this.userSession.addPowerup(randomPowerup as AvailablePowerup).then(saved => {
+					if (saved) {
+						this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
+					}
+				});
 			}
-			this.userSession.addToFights(hero.id, opponent.name, 'true');
-			this.localStorageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+			void this.userSession.addBattle(hero, opponent.name, true);
 		}
 
 		if (totalHeroPower < totalOpponentPower) {
 			this.winner.set(opponent);
-			this.userSession.addToFights(hero.id, opponent.name, 'false');
-			this.localStorageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+			void this.userSession.addBattle(hero, opponent.name, false);
 		}
 	}
 
-	public addPower(powerupName: PowerupsNames) {
+	/** The bonus counts only after the API has spent the power-up (another tab may have spent the last one). */
+	public async addPower(powerupName: PowerupsNames) {
+		this.pendingSpends.update(count => count + 1);
+		const spent = await this.userSession.usePowerup(powerupName);
+		this.pendingSpends.update(count => count - 1);
+		if (!spent) {
+			return;
+		}
 		this.hero.update(hero =>
-			hero ? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + 10}` } } : hero
+			hero
+				? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + POWERUP_BONUS}` } }
+				: hero
 		);
-		this.userSession.usePowerup(powerupName);
-		this.localStorageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
 	}
 
 	public onTimerFinished() {
@@ -107,7 +119,7 @@ export class BattlePageComponent implements OnInit {
 	}
 
 	private setHero() {
-		this.heroesService.getById(+this.userSession.getSelectedHero()).subscribe(response => {
+		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe(response => {
 			if (response.response === 'success') {
 				this.hero.set(response);
 			}

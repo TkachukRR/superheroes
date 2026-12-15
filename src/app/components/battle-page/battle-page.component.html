@@ -10,7 +10,7 @@
 						<app-fighter [fighter]="opponent()!"></app-fighter>
 					</div>
 					<span class="battle__span">VS</span>
-					<button (click)="fight()" type="button" class="btn button__fight">Fight</button>
+					<button [disabled]="pendingSpends() > 0" (click)="fight()" type="button" class="btn button__fight">Fight</button>
 				</div>
 				@if (powerups().length) {
 					<div class="powerups">

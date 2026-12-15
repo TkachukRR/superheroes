@@ -4,7 +4,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { LoginPageComponent } from './login-page.component';
 import { AUTH_URL, ME_URL } from '../../shared/services/auth.service';
-import { UserSessionService } from '../../shared/services/user-session.service';
 
 const TOKEN = { token: 'jwt-1', expiresAt: new Date(Date.now() + 3600_000).toISOString() };
 
@@ -84,7 +83,7 @@ describe('LoginPageComponent', () => {
 		http.expectOne(ME_URL).flush({ id: 7, email: 'hero@gmail.com', name: 'hero', selectedHeroId: null });
 		await settle();
 
-		expect(TestBed.inject(UserSessionService).getActiveUser().email).toBe('hero@gmail.com');
+		expect(localStorage.length).toBe(0);
 		expect(navigate).toHaveBeenCalledWith(['/user', 'search']);
 	});
 

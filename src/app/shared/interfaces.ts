@@ -1,14 +1,5 @@
 import { PowerupsNames, PowerupsTitles } from './powersups.enums';
 
-export interface RegisteredUser {
-	id: number;
-	email: string;
-	name: string;
-	favourites: Hero[] | [];
-	selectedHero: string;
-	powerUps: AvailablePowerup[] | [];
-}
-
 export interface Hero {
 	response?: 'success' | 'error';
 	id: string;
@@ -17,7 +8,6 @@ export interface Hero {
 	image: {
 		url: string;
 	};
-	fights?: Fight[];
 	biography?: HeroBiography;
 	appearance?: HeroAppearance;
 }
@@ -50,10 +40,14 @@ export interface HeroPowerStats {
 	[PowerupsNames.Strength]: string;
 }
 
-export interface Fight {
-	date: string;
+/** A battle as `GET /api/me/battles` returns it. */
+export interface Battle {
+	id: number;
+	heroId: string;
+	heroName: string;
 	opponentName: string;
-	win: 'true' | 'false';
+	win: boolean;
+	foughtAt: string;
 }
 
 export interface FightHistory {
@@ -72,8 +66,4 @@ export interface AvailablePowerup {
 export interface SortedFights {
 	sorted: string;
 	isIncrease: boolean;
-}
-
-export interface ActiveUser {
-	userId: number;
 }

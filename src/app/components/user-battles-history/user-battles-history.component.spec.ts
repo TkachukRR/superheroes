@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { UserBattlesHistoryComponent } from './user-battles-history.component';
-import { makeHero, makeUser, signIn } from '../../../testing/heroes';
+import { fakeApi, makeBattle, signIn } from '../../../testing/fake-api';
 
 describe('UserBattlesHistoryComponent', () => {
 	let fixture: ComponentFixture<UserBattlesHistoryComponent>;
@@ -13,26 +13,22 @@ describe('UserBattlesHistoryComponent', () => {
 	};
 
 	beforeEach(async () => {
-		localStorage.clear();
 		sessionStorage.clear();
-		const batman = {
-			...makeHero(1, 'Batman'),
-			fights: [
-				{ date: '2024-01-02T10:00:00Z', opponentName: 'Joker', win: 'true' as const },
-				{ date: '2024-01-01T10:00:00Z', opponentName: 'Bane', win: 'false' as const }
+		// The API returns the newest battle first; a battle stays after its hero leaves the favourites.
+		const api = fakeApi({
+			battles: [
+				makeBattle('1', 'Batman', 'Joker', true, '2024-01-02T10:00:00Z'),
+				makeBattle('1', 'Batman', 'Bane', false, '2024-01-01T10:00:00Z'),
+				makeBattle('2', 'Superman', 'Zod', true, '2024-01-03T10:00:00Z')
 			]
-		};
-		const superman = {
-			...makeHero(2, 'Superman'),
-			fights: [{ date: '2024-01-03T10:00:00Z', opponentName: 'Zod', win: 'true' as const }]
-		};
-		signIn(makeUser({ favourites: [batman, superman] }));
-		TestBed.configureTestingModule({ providers: [provideRouter([])] });
+		});
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...api.providers] });
+		await signIn();
 		fixture = TestBed.createComponent(UserBattlesHistoryComponent);
 		await fixture.whenStable();
 	});
 
-	it('lists the fights of all favourite heroes', () => {
+	it('lists the battles from the API', () => {
 		expect(column(1)).toEqual(['Batman', 'Batman', 'Superman']);
 		expect(column(3)).toEqual(['win', 'lost', 'win']);
 	});

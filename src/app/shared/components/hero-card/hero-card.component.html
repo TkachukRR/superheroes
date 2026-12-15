@@ -23,7 +23,7 @@
 				<button
 					[disabled]="checkIsSelected()"
 					[ngClass]="{ yellow: checkIsSelected() }"
-					(click)="addToSelected(hero().id); $event.stopPropagation()"
+					(click)="addToSelected(); $event.stopPropagation()"
 					type="button"
 					class="btn hero__buttons-select">
 					{{ !isSelected ? 'Select' : 'Selected' }}

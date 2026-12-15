@@ -3,49 +3,53 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRo
 import { authGuard } from './auth.guard';
 import { checkFavouritesGuard } from './check-favourites.guard';
 import { MessageService } from './message.service';
-import { makeHero, makeUser, signIn } from '../../../testing/heroes';
+import { UserSessionService } from './user-session.service';
+import { makeHero } from '../../../testing/heroes';
+import { FakeUserData, fakeApi, storeToken } from '../../../testing/fake-api';
 
 describe('route guards', () => {
 	const run = (guard: typeof authGuard) =>
 		TestBed.runInInjectionContext(() => guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
 	const url = (result: unknown) => TestBed.inject(Router).serializeUrl(result as UrlTree);
+	const setup = (data: Partial<FakeUserData> = {}) =>
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...fakeApi(data).providers] });
 
-	beforeEach(() => {
-		localStorage.clear();
-		sessionStorage.clear();
-		TestBed.configureTestingModule({ providers: [provideRouter([])] });
+	beforeEach(() => sessionStorage.clear());
+
+	it('authGuard lets a signed-in user through after loading their data', async () => {
+		setup({ favourites: [makeHero(1, 'Batman')] });
+		storeToken();
+		expect(await run(authGuard)).toBe(true);
+		expect(
+			TestBed.inject(UserSessionService)
+				.getFavourites()
+				.map(hero => hero.name)
+		).toEqual(['Batman']);
 	});
 
-	it('authGuard lets a signed-in user through', () => {
-		signIn(makeUser());
-		expect(run(authGuard)).toBe(true);
+	it('authGuard sends a guest to /login', async () => {
+		setup();
+		expect(url(await run(authGuard))).toBe('/login');
 	});
 
-	it('authGuard sends a guest to /login', () => {
-		expect(url(run(authGuard))).toBe('/login');
+	it('authGuard sends an expired session to /login', async () => {
+		setup();
+		storeToken(-1000);
+		expect(url(await run(authGuard))).toBe('/login');
 	});
 
-	it('authGuard sends an expired session to /login', () => {
-		signIn(makeUser(), -1000);
-		expect(url(run(authGuard))).toBe('/login');
+	it('checkFavouritesGuard opens the battle when a hero is selected', async () => {
+		setup({ favourites: [makeHero(1, 'Batman')], selectedHeroId: '1' });
+		storeToken();
+		expect(await run(checkFavouritesGuard)).toBe(true);
 	});
 
-	it('authGuard reads the token from sessionStorage, not localStorage', () => {
-		signIn(makeUser());
-		sessionStorage.clear();
-		expect(url(run(authGuard))).toBe('/login');
-	});
-
-	it('checkFavouritesGuard opens the battle when a hero is chosen', () => {
-		signIn(makeUser({ favourites: [makeHero(1, 'Batman')] }));
-		expect(run(checkFavouritesGuard)).toBe(true);
-	});
-
-	it('checkFavouritesGuard warns and sends to search without favourites', () => {
-		signIn(makeUser());
+	it('checkFavouritesGuard warns and sends to search when no hero is selected', async () => {
+		setup({ favourites: [makeHero(1, 'Batman')] });
+		storeToken();
 		const warning = vi.spyOn(TestBed.inject(MessageService), 'warning');
 
-		expect(url(run(checkFavouritesGuard))).toBe('/user/search');
+		expect(url(await run(checkFavouritesGuard))).toBe('/user/search');
 		expect(warning).toHaveBeenCalledWith('Choose hero for battle.');
 	});
 });

@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { FightHistory, Hero, SortedFights } from '../../shared/interfaces';
+import { FightHistory, SortedFights } from '../../shared/interfaces';
 import { SortProperty } from './user-battles-sort-property.enum';
 import { DatePipe } from '@angular/common';
 
@@ -16,7 +16,6 @@ export class UserBattlesHistoryComponent implements OnInit {
 	userSession = inject(UserSessionService);
 	private router = inject(Router);
 
-	public favourites!: Hero[];
 	public fights: FightHistory[] = [];
 	public sortedFights: FightHistory[] = [];
 	public sortedFightsState: SortedFights = {
@@ -26,22 +25,17 @@ export class UserBattlesHistoryComponent implements OnInit {
 	public readonly sortProperty = SortProperty;
 
 	public ngOnInit() {
-		this.favourites = this.userSession.getFavourites();
 		this.setFights();
 		this.sortedFights = [...this.fights];
 	}
 
 	public setFights() {
-		this.favourites.map((hero: Hero) => {
-			hero.fights?.map(oneFight => {
-				const fight: FightHistory = {} as FightHistory;
-				fight.date = new Date(oneFight.date);
-				fight.hero = hero.name;
-				fight.opponent = oneFight.opponentName;
-				fight.win = JSON.parse(oneFight.win);
-				this.fights = [...this.fights, fight];
-			});
-		});
+		this.fights = this.userSession.getBattles().map(battle => ({
+			date: new Date(battle.foughtAt),
+			hero: battle.heroName,
+			opponent: battle.opponentName,
+			win: battle.win
+		}));
 	}
 
 	public sortBy(property: SortProperty) {

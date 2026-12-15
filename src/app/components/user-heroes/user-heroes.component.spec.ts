@@ -2,21 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { UserHeroesComponent } from './user-heroes.component';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { makeHero, makeUser, signIn } from '../../../testing/heroes';
+import { makeHero } from '../../../testing/heroes';
+import { fakeApi, makeBattle, signIn } from '../../../testing/fake-api';
 
 describe('UserHeroesComponent', () => {
-	beforeEach(() => {
-		localStorage.clear();
+	let api: ReturnType<typeof fakeApi>;
+
+	beforeEach(async () => {
 		sessionStorage.clear();
-		const batman = {
-			...makeHero(1, 'Batman'),
-			fights: [
-				{ date: 'd', opponentName: 'Joker', win: 'true' as const },
-				{ date: 'd', opponentName: 'Bane', win: 'false' as const }
-			]
-		};
-		signIn(makeUser({ favourites: [batman, makeHero(2, 'Superman')], selectedHero: '1' }));
-		TestBed.configureTestingModule({ providers: [provideRouter([])] });
+		api = fakeApi({
+			favourites: [makeHero(1, 'Batman'), makeHero(2, 'Superman')],
+			selectedHeroId: '1',
+			battles: [makeBattle('1', 'Batman', 'Joker', true, 'd'), makeBattle('1', 'Batman', 'Bane', false, 'd')]
+		});
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...api.providers] });
+		await signIn();
 	});
 
 	it('shows each favourite with its fight stats', async () => {
@@ -42,6 +42,8 @@ describe('UserHeroesComponent', () => {
 				.getFavourites()
 				.map(hero => hero.name)
 		).toEqual(['Superman']);
+		expect(api.state.favourites.map(hero => hero.name)).toEqual(['Superman']);
+		expect(api.state.selectedHeroId).toBeNull();
 	});
 
 	it('selects another favourite and opens a hero page', async () => {
@@ -56,6 +58,7 @@ describe('UserHeroesComponent', () => {
 			'Select',
 			'Selected'
 		]);
+		expect(api.state.selectedHeroId).toBe('2');
 
 		element.querySelector<HTMLButtonElement>('.hero__buttons-more')!.click();
 		expect(navigate).toHaveBeenCalledWith(['/hero-info', 'Batman']);
