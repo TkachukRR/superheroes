@@ -9,5 +9,8 @@ public class SuperHeroOptions
 
 	public TimeSpan CacheDuration { get; set; } = TimeSpan.FromHours(24);
 
+	/// <summary>Cache limit in characters of cached JSON (about 32 MB as .NET strings).</summary>
+	public const long DefaultCacheSizeLimit = 16 * 1024 * 1024;
+
 	public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(15);
 }

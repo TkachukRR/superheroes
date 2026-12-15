@@ -65,6 +65,18 @@ public class HeroesAndHealthTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task Answers_larger_than_the_cache_limit_are_not_cached()
+	{
+		await using var small = new ApiFactory(postgres, cacheSizeLimit: 10);
+		var client = await small.CreateSignedInClientAsync();
+
+		await client.GetStringAsync("/api/heroes/search/batman");
+		await client.GetStringAsync("/api/heroes/search/batman");
+
+		Assert.Equal(2, small.SuperHero.Requests.Count);
+	}
+
+	[Fact]
 	public async Task Hero_requests_are_rate_limited()
 	{
 		await using var limited = new ApiFactory(postgres, heroesPermitPerMinute: 2);

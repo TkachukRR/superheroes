@@ -30,7 +30,7 @@ public class ApiCollection : ICollectionFixture<PostgresFixture>
 }
 
 /// <summary>The API with a real database and a fake SuperHero API.</summary>
-public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000, bool trustForwardedHeaders = false, int heroesPermitPerMinute = 1000)
+public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000, string clientIpHeader = "", int heroesPermitPerMinute = 1000, long? cacheSizeLimit = null)
 	: WebApplicationFactory<Program>
 {
 	public FakeSuperHeroHandler SuperHero { get; } = new();
@@ -46,7 +46,11 @@ public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000
 		builder.UseSetting("RateLimit:AuthPermitPerMinute", authPermitPerMinute.ToString());
 		builder.UseSetting("RateLimit:HeroesPermitPerMinute", heroesPermitPerMinute.ToString());
 		builder.UseSetting("SuperHero:Timeout", "00:00:01");
-		builder.UseSetting("Proxy:TrustForwardedHeaders", trustForwardedHeaders.ToString());
+		builder.UseSetting("Proxy:ClientIpHeader", clientIpHeader);
+		if (cacheSizeLimit is not null)
+		{
+			builder.UseSetting("SuperHero:CacheSizeLimit", cacheSizeLimit.Value.ToString());
+		}
 		builder.UseSetting("Cors:AllowedOrigins", "https://tkachukrr.github.io");
 		builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddFilter("System.Net.Http.HttpClient", LogLevel.Trace).AddProvider(Logs));
 		builder.ConfigureServices(services =>
