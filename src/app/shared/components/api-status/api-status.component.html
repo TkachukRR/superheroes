@@ -1,0 +1,11 @@
+@switch (api.status()) {
+	@case ('waking') {
+		<p role="status" class="api-status">Waking up the free server, this can take up to a minute…</p>
+	}
+	@case ('unavailable') {
+		<p role="alert" class="api-status api-status-error">
+			The server is not responding right now.
+			<button (click)="api.warmUp()" type="button" class="api-status__retry">Try again</button>
+		</p>
+	}
+}
