@@ -4,9 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { AuthService, Me } from '../../shared/services/auth.service';
-import { LocalStorageService } from '../../shared/services/localStorage.service';
 import { MessageService } from '../../shared/services/message.service';
-import { UserSessionService } from '../../shared/services/user-session.service';
 
 /** The API's rules (ADR 0007): ordinary email syntax, 8–128 characters of password, a name up to 50. */
 export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -34,8 +32,6 @@ export class LoginPageComponent {
 	private readonly auth = inject(AuthService);
 	private readonly router = inject(Router);
 	private readonly message = inject(MessageService);
-	private readonly storage = inject(LocalStorageService);
-	private readonly session = inject(UserSessionService);
 
 	public readonly mode = signal<'login' | 'register'>('login');
 	public readonly submitting = signal(false);
@@ -98,7 +94,6 @@ export class LoginPageComponent {
 		this.serverErrors.set({});
 		try {
 			const me = await signIn();
-			this.session.setActiveUser(this.storage.startSession(me));
 			this.message.success(`Welcome, ${me.name}`);
 			await this.router.navigate(['/user', 'search']);
 		} catch (error) {

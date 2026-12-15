@@ -2,7 +2,6 @@ import { Component, ChangeDetectionStrategy, inject, input } from '@angular/core
 import { Router } from '@angular/router';
 import { Hero } from '../../interfaces';
 import { UserSessionService } from '../../services/user-session.service';
-import { LocalStorageService } from '../../services/localStorage.service';
 import { NgClass } from '@angular/common';
 
 @Component({
@@ -14,7 +13,6 @@ import { NgClass } from '@angular/common';
 })
 export class HeroCardComponent {
 	private userSession = inject(UserSessionService);
-	private storageService = inject(LocalStorageService);
 	private router = inject(Router);
 
 	public isFavourite = false;
@@ -22,13 +20,11 @@ export class HeroCardComponent {
 	public readonly hero = input.required<Hero>();
 
 	public addToFavourite(hero: Hero) {
-		this.userSession.addToFavourites(hero);
-		this.storageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+		void this.userSession.addToFavourites(hero);
 	}
 
 	public removeFromFavourites(id: string) {
-		this.userSession.removeFromFavourites(id);
-		this.storageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+		void this.userSession.removeFromFavourites(id);
 	}
 
 	public setIsFavourite() {
@@ -41,15 +37,8 @@ export class HeroCardComponent {
 		return this.isFavourite;
 	}
 
-	public addToSelected(id: string) {
-		this.userSession.setSelectedHero(id);
-		this.setIsFavourite();
-
-		if (!this.isFavourite) {
-			this.userSession.addToFavourites(this.hero());
-		}
-		this.storageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
-		this.setIsSelected();
+	public addToSelected() {
+		void this.userSession.selectHero(this.hero());
 	}
 
 	public setIsSelected() {

@@ -4,7 +4,6 @@ import { PowerupsNames, PowerupsTitles } from '../../shared/powersups.enums';
 import { HeroesService } from '../../shared/services/heroes.service';
 import { RandomNumberService } from '../../shared/services/random-number.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { LocalStorageService } from '../../shared/services/localStorage.service';
 import {
 	MAX_HERO_ID,
 	MAX_HERO_RANDOM_POWER,
@@ -29,7 +28,6 @@ export class BattlePageComponent implements OnInit {
 	private userSession = inject(UserSessionService);
 	private heroesService = inject(HeroesService);
 	private number = inject(RandomNumberService);
-	private localStorageService = inject(LocalStorageService);
 
 	public readonly hero = signal<Hero | undefined>(undefined);
 	public readonly opponent = signal<Hero | undefined>(undefined);
@@ -80,16 +78,14 @@ export class BattlePageComponent implements OnInit {
 			for (let i = 0; i < winnerGetsPowerupsQuantity; i++) {
 				const randomPowerup = getRandomPowerup();
 				this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
-				this.userSession.addPowerup(randomPowerup as AvailablePowerup);
+				void this.userSession.addPowerup(randomPowerup as AvailablePowerup);
 			}
-			this.userSession.addToFights(hero.id, opponent.name, 'true');
-			this.localStorageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+			void this.userSession.addBattle(hero, opponent.name, true);
 		}
 
 		if (totalHeroPower < totalOpponentPower) {
 			this.winner.set(opponent);
-			this.userSession.addToFights(hero.id, opponent.name, 'false');
-			this.localStorageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+			void this.userSession.addBattle(hero, opponent.name, false);
 		}
 	}
 
@@ -97,8 +93,7 @@ export class BattlePageComponent implements OnInit {
 		this.hero.update(hero =>
 			hero ? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + 10}` } } : hero
 		);
-		this.userSession.usePowerup(powerupName);
-		this.localStorageService.updateRegisteredUserByEmail(this.userSession.getActiveUser());
+		void this.userSession.usePowerup(powerupName);
 	}
 
 	public onTimerFinished() {
@@ -107,7 +102,7 @@ export class BattlePageComponent implements OnInit {
 	}
 
 	private setHero() {
-		this.heroesService.getById(+this.userSession.getSelectedHero()).subscribe(response => {
+		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe(response => {
 			if (response.response === 'success') {
 				this.hero.set(response);
 			}

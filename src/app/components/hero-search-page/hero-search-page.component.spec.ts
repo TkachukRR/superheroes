@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { HeroSearchPageComponent } from './hero-search-page.component';
 import { MessageService } from '../../shared/services/message.service';
-import { makeHero, makeUser, signIn } from '../../../testing/heroes';
+import { makeHero } from '../../../testing/heroes';
+import { fakeApi, signIn } from '../../../testing/fake-api';
 
 describe('HeroSearchPageComponent', () => {
 	let fixture: ComponentFixture<HeroSearchPageComponent>;
@@ -16,10 +16,9 @@ describe('HeroSearchPageComponent', () => {
 	const cards = () => [...element().querySelectorAll('app-hero-card .hero__name')].map(name => name.textContent?.trim());
 
 	beforeEach(async () => {
-		localStorage.clear();
 		sessionStorage.clear();
-		signIn(makeUser());
-		TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+		TestBed.configureTestingModule({ providers: [...fakeApi().providers, provideRouter([])] });
+		await signIn();
 		http = TestBed.inject(HttpTestingController);
 		fixture = TestBed.createComponent(HeroSearchPageComponent);
 		fixture.detectChanges();

@@ -3,9 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { HeroCardComponent } from './hero-card.component';
 import { UserSessionService } from '../../services/user-session.service';
-import { LocalStorageService } from '../../services/localStorage.service';
 import { Hero } from '../../interfaces';
-import { makeHero, makeUser, signIn } from '../../../../testing/heroes';
+import { MessageService } from '../../services/message.service';
+import { makeHero } from '../../../../testing/heroes';
+import { fakeApi, signIn } from '../../../../testing/fake-api';
 
 @Component({
 	imports: [HeroCardComponent],
@@ -21,11 +22,13 @@ describe('HeroCardComponent', () => {
 	const buttons = (fixture: { nativeElement: HTMLElement }) =>
 		[...fixture.nativeElement.querySelectorAll<HTMLButtonElement>('button')].map(button => button.textContent?.trim());
 
-	beforeEach(() => {
-		localStorage.clear();
+	let api: ReturnType<typeof fakeApi>;
+
+	beforeEach(async () => {
 		sessionStorage.clear();
-		signIn(makeUser());
-		TestBed.configureTestingModule({ providers: [provideRouter([])] });
+		api = fakeApi();
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...api.providers] });
+		await signIn();
 	});
 
 	it('selecting a hero adds it to favourites and switching updates the other card', async () => {
@@ -41,9 +44,8 @@ describe('HeroCardComponent', () => {
 		await fixture.whenStable();
 		expect(buttons(fixture)).toEqual(['Select', 'Remove', 'Selected', 'Remove']);
 
-		const saved = TestBed.inject(LocalStorageService).getFullUserInfoByEmail('demo@example.com');
-		expect(saved.selectedHero).toBe('2');
-		expect(saved.favourites.map(hero => hero.name)).toEqual(['Iron Man', 'Hulk']);
+		expect(api.state.selectedHeroId).toBe('2');
+		expect(api.state.favourites.map(hero => hero.name)).toEqual(['Iron Man', 'Hulk']);
 	});
 
 	it('adds and removes a favourite', async () => {
@@ -63,6 +65,21 @@ describe('HeroCardComponent', () => {
 		favouriteButton().click();
 		await fixture.whenStable();
 		expect(TestBed.inject(UserSessionService).getFavourites()).toEqual([]);
+		expect(api.state.favourites).toEqual([]);
+	});
+
+	it('reloads the stored state and warns when the API refuses a change', async () => {
+		const fixture = TestBed.createComponent(HostComponent);
+		await fixture.whenStable();
+		const warning = vi.spyOn(TestBed.inject(MessageService), 'warning');
+		api.failNext = true;
+
+		await TestBed.inject(UserSessionService).addToFavourites(makeHero(1, 'Iron Man'));
+		await fixture.whenStable();
+
+		expect(warning).toHaveBeenCalledWith('Could not save the change. Reloaded your data.');
+		expect(TestBed.inject(UserSessionService).getFavourites()).toEqual([]);
+		expect(buttons(fixture)).toEqual(['Select', 'Add', 'Select', 'Add']);
 	});
 
 	it('a click on the card opens the hero page', async () => {

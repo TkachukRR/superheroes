@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { BattlePageComponent } from './battle-page.component';
 import { RandomNumberService } from '../../shared/services/random-number.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { LocalStorageService } from '../../shared/services/localStorage.service';
 import { PowerupsNames, PowerupsTitles } from '../../shared/powersups.enums';
-import { makeHero, makeUser, signIn } from '../../../testing/heroes';
+import { AvailablePowerup } from '../../shared/interfaces';
+import { makeHero } from '../../../testing/heroes';
+import { fakeApi, signIn } from '../../../testing/fake-api';
 
 describe('BattlePageComponent', () => {
 	let fixture: ComponentFixture<BattlePageComponent>;
@@ -15,8 +15,16 @@ describe('BattlePageComponent', () => {
 	const text = () => (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
 
 	/** Opens the battle: the hero has every stat at `heroStat`, the opponent at `opponentStat`. */
-	async function open(heroStat: number, opponentStat: number, powerUps = makeUser().powerUps) {
-		signIn(makeUser({ favourites: [makeHero(70, 'Batman')], selectedHero: '70', powerUps }));
+	let api: ReturnType<typeof fakeApi>;
+
+	async function open(heroStat: number, opponentStat: number, powerups: AvailablePowerup[] = []) {
+		api = fakeApi({ favourites: [makeHero(70, 'Batman')], selectedHeroId: '70', powerups });
+		TestBed.configureTestingModule({
+			imports: [BattlePageComponent],
+			providers: [...api.providers, { provide: RandomNumberService, useValue: { getRandomNumber: () => random.shift() ?? 0 } }]
+		});
+		http = TestBed.inject(HttpTestingController);
+		await signIn();
 		fixture = TestBed.createComponent(BattlePageComponent);
 		fixture.detectChanges();
 		http.expectOne(request => request.url.endsWith('/70')).flush(makeHero(70, 'Batman', heroStat));
@@ -27,19 +35,9 @@ describe('BattlePageComponent', () => {
 	}
 
 	beforeEach(() => {
-		localStorage.clear();
 		sessionStorage.clear();
 		// Opponent id 5, then random powers and power-ups as queued by each test.
 		random = [5];
-		TestBed.configureTestingModule({
-			imports: [BattlePageComponent],
-			providers: [
-				provideHttpClient(),
-				provideHttpClientTesting(),
-				{ provide: RandomNumberService, useValue: { getRandomNumber: () => random.shift() ?? 0 } }
-			]
-		});
-		http = TestBed.inject(HttpTestingController);
 	});
 
 	afterEach(() => {
@@ -70,9 +68,13 @@ describe('BattlePageComponent', () => {
 
 		expect(text()).toContain('BATMAN WIN');
 		expect(text()).toContain(`added powerups: ${PowerupsTitles.Power},${PowerupsTitles.Speed}`);
-		const saved = TestBed.inject(LocalStorageService).getFullUserInfoByEmail('demo@example.com');
-		expect(saved.favourites[0].fights?.[0]).toEqual(expect.objectContaining({ opponentName: 'Joker', win: 'true' }));
-		expect(saved.powerUps.map(powerup => powerup.title)).toEqual([PowerupsTitles.Power, PowerupsTitles.Speed]);
+		expect(api.state.battles[0]).toEqual(
+			expect.objectContaining({ heroId: '70', heroName: 'Batman', opponentName: 'Joker', win: true })
+		);
+		expect(api.state.powerups.map(powerup => [powerup.title, powerup.quantity])).toEqual([
+			[PowerupsTitles.Power, 1],
+			[PowerupsTitles.Speed, 1]
+		]);
 	});
 
 	it('the opponent wins and the loss is saved', async () => {
@@ -86,7 +88,8 @@ describe('BattlePageComponent', () => {
 		await fixture.whenStable();
 
 		expect(text()).toContain('JOKER WIN');
-		expect(TestBed.inject(UserSessionService).getFavourites()[0].fights?.[0].win).toBe('false');
+		expect(TestBed.inject(UserSessionService).getBattles()[0].win).toBe(false);
+		expect(api.state.battles[0].win).toBe(false);
 	});
 
 	it('a power-up adds 10 to the stat and is spent', async () => {
@@ -98,6 +101,7 @@ describe('BattlePageComponent', () => {
 
 		expect(fixture.componentInstance.hero()?.powerstats.power).toBe('60');
 		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([]);
+		expect(api.state.powerups).toEqual([]);
 		expect(fixture.nativeElement.querySelector('.powerups')).toBeNull();
 	});
 });

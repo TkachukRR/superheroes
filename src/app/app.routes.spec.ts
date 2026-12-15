@@ -1,25 +1,25 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { authInterceptor } from './shared/services/auth.interceptor';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { AppComponent } from './app.component';
 import { AuthService } from './shared/services/auth.service';
-import { makeHero, makeUser, signIn } from '../testing/heroes';
+import { makeHero } from '../testing/heroes';
+import { FakeUserData, fakeApi, storeToken } from '../testing/fake-api';
 import { environment } from '../environments/environment';
 
 describe('app routes', () => {
+	const setup = (data: Partial<FakeUserData> = {}) =>
+		TestBed.configureTestingModule({ providers: [provideRouter(routes), ...fakeApi(data).providers] });
+
 	beforeEach(() => {
 		localStorage.clear();
 		sessionStorage.clear();
-		TestBed.configureTestingModule({
-			providers: [provideRouter(routes), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()]
-		});
 	});
 
 	it('sends a guest to the login page', async () => {
+		setup();
 		const harness = await RouterTestingHarness.create();
 		await harness.navigateByUrl('/user/info/heroes');
 		expect(TestBed.inject(Router).url).toBe('/login');
@@ -27,7 +27,8 @@ describe('app routes', () => {
 	});
 
 	it('opens the user pages for a signed-in user and logs out', async () => {
-		signIn(makeUser());
+		setup();
+		storeToken();
 		const harness = await RouterTestingHarness.create();
 		const http = TestBed.inject(HttpTestingController);
 
@@ -46,10 +47,12 @@ describe('app routes', () => {
 
 		expect(TestBed.inject(AuthService).checkAuthenticated()).toBe(false);
 		expect(TestBed.inject(Router).url).toBe('/login');
+		expect(localStorage.length).toBe(0);
 	});
 
 	it('after logout no protected page opens by URL', async () => {
-		signIn(makeUser({ favourites: [makeHero(1, 'Batman')] }));
+		setup({ favourites: [makeHero(1, 'Batman')], selectedHeroId: '1' });
+		storeToken();
 		const harness = await RouterTestingHarness.create();
 		await harness.navigateByUrl('/user/info/heroes');
 		TestBed.inject(AuthService).clear();

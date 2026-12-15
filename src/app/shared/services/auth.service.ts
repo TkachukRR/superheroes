@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, firstValueFrom, of, timeout } from 'rxjs';
@@ -35,8 +35,6 @@ export class AuthService {
 	private readonly router = inject(Router);
 	private readonly message = inject(MessageService);
 
-	private readonly session = signal<AuthToken | null>(readToken());
-
 	public login(email: string, password: string): Promise<Me> {
 		return this.signIn(this.http.post<AuthToken>(`${AUTH_URL}/login`, { email, password }));
 	}
@@ -61,11 +59,12 @@ export class AuthService {
 
 	/** The JWT while it is valid, otherwise null. */
 	public token(): string | null {
-		return this.checkAuthenticated() ? this.session()!.token : null;
+		return this.checkAuthenticated() ? readToken()!.token : null;
 	}
 
 	public checkAuthenticated(): boolean {
-		const session = this.session();
+		// Read on every call: sessionStorage is the only copy, so nothing here can go stale.
+		const session = readToken();
 		if (!session) {
 			return false;
 		}
@@ -82,14 +81,12 @@ export class AuthService {
 	/** Forgets the token without calling the API (e.g. after a 401). */
 	public clear(): void {
 		sessionStorage.removeItem(TOKEN_KEY);
-		this.session.set(null);
 	}
 
 	private async signIn(request: Observable<AuthToken>): Promise<Me> {
 		// The first request after idle may wait for the free server to wake up (ADR 0008).
 		const token = await firstValueFrom(request.pipe(timeout(WARM_UP_TIMEOUT_MS)));
 		sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
-		this.session.set(token);
 
 		return firstValueFrom(this.http.get<Me>(ME_URL).pipe(timeout(WARM_UP_TIMEOUT_MS)));
 	}

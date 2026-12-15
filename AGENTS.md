@@ -4,7 +4,7 @@ Rules for every coding agent (Claude Code, Kilo Code, GitHub Copilot) in this re
 
 ## 1. Project
 
-A superhero battle game, a portfolio demo. Heroes come from the public [SuperHero API](https://www.superheroapi.com); users, sessions, favourites, power-ups and battle history live in `localStorage`. A real backend in `api/` (ASP.NET Core, PostgreSQL, Docker) is being added by the stages in [docs/roadmap.md](docs/roadmap.md); the front end switches to it in stage 3. Live demo: https://tkachukrr.github.io/superheroes/ (GitHub Pages, deployed from `master`).
+A superhero battle game, a portfolio demo. Heroes come from the public [SuperHero API](https://www.superheroapi.com); accounts, favourites, power-ups and battle history are stored by the backend in `api/` (ASP.NET Core, PostgreSQL, Docker), added by the stages in [docs/roadmap.md](docs/roadmap.md). The front end signs in with a JWT kept in `sessionStorage`. Live demo: https://tkachukrr.github.io/superheroes/ (GitHub Pages, deployed from `master`).
 
 - Angular 22, TypeScript strict, standalone components, zoneless change detection, OnPush, `inject()`, signals, lazy routes (`src/app/app.routes.ts`).
 - Unit tests: Vitest through `ng test` (`@angular/build:unit-test`, jsdom).

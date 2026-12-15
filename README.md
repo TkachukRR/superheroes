@@ -10,12 +10,12 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 
 - **Hero search by name** against the SuperHero API. Keeps your last 5 searches and has an on-screen letter keyboard.
 - **Hero details page** (`/hero-info/:heroName`) with each hero's power stats.
-- **Favourite heroes.** Pick the hero you'll fight with.
+- **Favourite heroes.** Pick the hero you'll fight with. Favourites, the selected hero, power-ups and battle history are stored by the API in PostgreSQL, so they follow the account to another browser; nothing user-related is kept in `localStorage`.
 - **Battles.** Your hero fights a random opponent (one of the API's IDs 1–731). Each side's power is the sum of its power stats plus a random bonus. A countdown timer runs before the winner is shown.
 - **Power-ups.** A win can earn power-ups such as Mjolnir, Flash boots or Captain America shield. Each one adds +10 to a power stat before a fight.
-- **Battle history.** A table that you can sort by hero, date, opponent or result.
-- **Login and session.** Sign in, create an account or press **Try the demo** (a shared demo account, no password). The API checks the password and returns a JWT that lasts 1 hour; it is kept in `sessionStorage` and sent as `Authorization: Bearer` by an HTTP interceptor. **Log out** revokes the token on the server and opens the login page; a 401 from the API does the same. Favourites, power-ups and battles are still kept in `localStorage` per user until the next stage-3 step.
-- **Route guards.** `authGuard` protects every page except login, including each child of `/user` (`canActivateChild`). `checkFavouritesGuard` blocks the battle page until a hero is chosen. Every page is lazy-loaded.
+- **Battle history.** A table that you can sort by hero, date, opponent or result. A battle stays in the history after its hero is removed from the favourites.
+- **Login and session.** Sign in, create an account or press **Try the demo** (a shared demo account, no password). The API checks the password and returns a JWT that lasts 1 hour; it is kept in `sessionStorage` and sent as `Authorization: Bearer` by an HTTP interceptor. **Log out** revokes the token on the server and opens the login page; a 401 from the API does the same.
+- **Route guards.** `authGuard` protects every page except login, including each child of `/user` (`canActivateChild`). `checkFavouritesGuard` blocks the battle page until a hero is selected. Both wait until the user's data is loaded from the API. Every page is lazy-loaded.
 - **Custom email validators** (`supportsDomains`, `maxLengthAfterAt`, `allowedDotsBeforeAt`) in `shared/custom.validators.ts`, from the 2023 version. The login form does not use them (`maxLengthAfterAt(5)` rejects `user@gmail.com`); it checks ordinary email syntax and the API's password length ([ADR 0007](docs/adr/0007-jwt-authentication.md)).
 - **Message window** for success and warning notifications.
 
@@ -71,7 +71,7 @@ npm run audit:lighthouse         # Lighthouse CI on the production build
 
 ## API (work in progress)
 
-A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The live demo does not store its data there yet; it only wakes the API when it opens: it calls `/health/ready` without waiting for it and, if the free server is asleep, shows "Waking up the free server, this can take up to a minute" at the bottom of the page ([ADR 0008](docs/adr/0008-cold-start-warm-up.md)). The API address is `apiBaseUrl` in `environment.ts` (`http://localhost:8080` for `docker compose up`); the Pages deploy takes it from the `API_BASE_URL` repository variable.
+A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The front end signs in and stores the user's data through it (hero search still calls the SuperHero API directly until the last stage-3 step). It also wakes the API when it opens: it calls `/health/ready` without waiting for it and, if the free server is asleep, shows "Waking up the free server, this can take up to a minute" at the bottom of the page ([ADR 0008](docs/adr/0008-cold-start-warm-up.md)). The API address is `apiBaseUrl` in `environment.ts` (`http://localhost:8080` for `docker compose up`); the Pages deploy takes it from the `API_BASE_URL` repository variable.
 
 | | |
 |---|---|
