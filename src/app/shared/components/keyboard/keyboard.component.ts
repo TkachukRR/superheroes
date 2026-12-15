@@ -29,7 +29,7 @@ export class KeyboardComponent implements OnInit {
 		this.displayKeyValue.emit(key);
 		void this.hero.search(key, key).then(found => {
 			if (!found) {
-				this.message.warning('No someone hero`s name includes yor search');
+				this.message.warning(this.hero.searchWarning(key));
 			}
 		});
 	}

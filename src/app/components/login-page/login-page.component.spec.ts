@@ -72,6 +72,18 @@ describe('LoginPageComponent', () => {
 		expect(http.expectOne(`${AUTH_URL}/login`).request.body).toEqual({ email: 'user@gmail.com', password: 'password1' });
 	});
 
+	it('says "Please wait…" on the button while the server answers', async () => {
+		const { element, type, submit } = setup();
+		type('email', 'user@gmail.com');
+		type('password', 'password1');
+		await submit();
+
+		const button = element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+		expect(button.textContent?.trim()).toBe('Please wait…');
+		expect(button.disabled).toBe(true);
+		http.expectOne(`${AUTH_URL}/login`);
+	});
+
 	it('signs in, loads the user and opens the search page', async () => {
 		const { type, submit, settle } = setup();
 		type('email', 'hero@gmail.com');
