@@ -52,11 +52,20 @@ What it would give: one origin (no CORS, JWT could be an httpOnly cookie) and on
 
 ## What "cold start" means here
 
-Worst case for the first visitor after ≥15 min of silence: Render spin-up (~1 min, vendor's figure, includes starting the container) + .NET startup (typically 1–3 s for a small Minimal API; to be measured) + Neon resume (hundreds of ms). **Real numbers are measured in stage 2** (5 cold and 5 warm requests to `/health/ready`) and written back into this ADR.
+The first visitor after ≥15 min of silence waits for Render to start the container, .NET to start and Neon to resume.
+
+Measured on 2026-12-15 (free Render instance in Frankfurt, Neon Free in Frankfurt), `GET /health/ready` from a client in Europe:
+
+| | Samples | Time |
+|---|---|---|
+| Cold (≥19 min idle) | 4 | 24.0 s, 24.0 s, 24.4 s, 28.9 s |
+| Warm (right after a cold call) | 20 | 0.22–0.99 s, median ≈0.4 s |
+
+A fifth cold sample was discarded: a demo visitor had woken the API. So the real cold start is about 25–30 s, well under Render's "up to a minute".
 
 ## Consequences
 
-- The first request after idle is slow (~1 min). Mitigated by warm-up and an honest note in the UI and README ([ADR 0008](0008-cold-start-warm-up.md)).
+- The first request after idle is slow (≈25–30 s measured). Mitigated by warm-up and an honest note in the UI and README ([ADR 0008](0008-cold-start-warm-up.md)).
 - Render suspends all free services for the rest of the month if the 750 hours, the outbound bandwidth or the build minutes run out; at demo traffic this is unlikely.
 - Render may suspend a free service with unusually high outbound traffic; the SuperHero API proxy caches responses ([ADR 0009](0009-superhero-api-proxy.md)).
 - Neon storage (≤1 GB) is far above what the demo needs (users, favourites, battles).
