@@ -2,18 +2,38 @@
 	<table class="history">
 		<thead>
 			<tr class="history__row-head">
-				<th (click)="sortBy(sortProperty.Date)" class="history__col-date">Date</th>
-				<th (click)="sortBy(sortProperty.Hero)" class="history__col-hero">Hero</th>
-				<th (click)="sortBy(sortProperty.Opponent)" class="history__col-opponent">Opponent</th>
-				<th (click)="sortBy(sortProperty.Win)" class="history__col-result">Result</th>
+				<th [attr.aria-sort]="ariaSort(sortProperty.Date)" class="history__col-date">
+					<button (click)="sortBy(sortProperty.Date)" type="button" class="history__sort">
+						Date<span aria-hidden="true">{{ sortArrow(sortProperty.Date) }}</span>
+					</button>
+				</th>
+				<th [attr.aria-sort]="ariaSort(sortProperty.Hero)" class="history__col-hero">
+					<button (click)="sortBy(sortProperty.Hero)" type="button" class="history__sort">
+						Hero<span aria-hidden="true">{{ sortArrow(sortProperty.Hero) }}</span>
+					</button>
+				</th>
+				<th [attr.aria-sort]="ariaSort(sortProperty.Opponent)" class="history__col-opponent">
+					<button (click)="sortBy(sortProperty.Opponent)" type="button" class="history__sort">
+						Opponent<span aria-hidden="true">{{ sortArrow(sortProperty.Opponent) }}</span>
+					</button>
+				</th>
+				<th [attr.aria-sort]="ariaSort(sortProperty.Win)" class="history__col-result">
+					<button (click)="sortBy(sortProperty.Win)" type="button" class="history__sort">
+						Result<span aria-hidden="true">{{ sortArrow(sortProperty.Win) }}</span>
+					</button>
+				</th>
 			</tr>
 		</thead>
 		<tbody>
 			@for (fight of sortedFights; track fight) {
 				<tr class="history__row">
 					<td class="history__col-date">{{ fight.date | date: 'medium' }}</td>
-					<td (click)="showHeroInfo(fight.hero)" class="history__col-hero">{{ fight.hero }}</td>
-					<td (click)="showHeroInfo(fight.opponent)" class="history__col-opponent">{{ fight.opponent }}</td>
+					<td class="history__col-hero">
+						<button (click)="showHeroInfo(fight.hero)" type="button" class="history__link">{{ fight.hero }}</button>
+					</td>
+					<td class="history__col-opponent">
+						<button (click)="showHeroInfo(fight.opponent)" type="button" class="history__link">{{ fight.opponent }}</button>
+					</td>
 					<td class="history__col-result">{{ fight.win ? 'win' : 'lost' }}</td>
 				</tr>
 			}

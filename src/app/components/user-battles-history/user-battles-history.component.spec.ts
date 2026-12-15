@@ -8,7 +8,7 @@ describe('UserBattlesHistoryComponent', () => {
 	const column = (index: number) =>
 		[...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(row => row.children[index].textContent?.trim());
 	const sortBy = async (index: number) => {
-		(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('th')[index].click();
+		(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('th button')[index].click();
 		await fixture.whenStable();
 	};
 
@@ -55,9 +55,25 @@ describe('UserBattlesHistoryComponent', () => {
 		expect(column(3)).toEqual(['win', 'win', 'lost']);
 	});
 
+	it('another column always starts ascending, and the header tells the order', async () => {
+		const header = (index: number) => (fixture.nativeElement as HTMLElement).querySelectorAll('th')[index];
+		await sortBy(2);
+		expect(header(2).getAttribute('aria-sort')).toBe('ascending');
+		expect(header(2).textContent).toContain('▲');
+
+		await sortBy(1);
+		expect(column(1)).toEqual(['Batman', 'Batman', 'Superman']);
+		expect(header(1).getAttribute('aria-sort')).toBe('ascending');
+		expect(header(2).getAttribute('aria-sort')).toBe('none');
+
+		await sortBy(1);
+		expect(header(1).getAttribute('aria-sort')).toBe('descending');
+		expect(header(1).textContent).toContain('▼');
+	});
+
 	it('opens the hero page from a row', () => {
 		const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-		(fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('tbody .history__col-opponent')!.click();
+		(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('tbody .history__col-opponent button')!.click();
 		expect(navigate).toHaveBeenCalledWith(['/hero-info', 'Joker']);
 	});
 

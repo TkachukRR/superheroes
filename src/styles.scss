@@ -9,6 +9,13 @@ a {
 	text-decoration: none;
 }
 
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+	outline: 3px solid #1a3cff;
+	outline-offset: 2px;
+}
+
 ul {
 	list-style: none;
 }
@@ -105,6 +112,12 @@ textarea {
 		7px 7px 20px 0 rgba(0, 0, 0, 0.1),
 		4px 4px 5px 0 rgba(0, 0, 0, 0.1);
 	outline: none;
+
+	// The shadow hides the default focus ring, so keyboard users get a clear one.
+	&:focus-visible {
+		outline: 3px solid #1a3cff;
+		outline-offset: 2px;
+	}
 
 	&-orange {
 		background: rgb(255, 151, 0);
