@@ -41,4 +41,13 @@ describe('MessageWindowComponent', () => {
 		fixture.detectChanges();
 		expect(toast()).toBeNull();
 	});
+
+	it('does not cover the page and is announced to screen readers', () => {
+		messages.warning('Oops');
+		fixture.detectChanges();
+		const element = fixture.nativeElement as HTMLElement;
+
+		expect(element.querySelector('.backdrop')).toBeNull();
+		expect(element.querySelector('[role="status"]')?.contains(toast())).toBe(true);
+	});
 });

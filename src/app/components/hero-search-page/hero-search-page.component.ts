@@ -20,6 +20,8 @@ export class HeroSearchPageComponent implements OnInit {
 	public searchForm!: FormGroup;
 	public keyboardVisible = false;
 	public _keyboardButtonValue = 'A';
+	/** The last name searched for, so "Try again" repeats it even after the input was cleared. */
+	public lastSearch = '';
 
 	public ngOnInit(): void {
 		this.heroesService.loading.set(false);
@@ -32,11 +34,11 @@ export class HeroSearchPageComponent implements OnInit {
 		this.searchForm.reset();
 	}
 
-	public async searchHero() {
-		const inputValue = this.searchForm.controls?.['searchInput'].value;
+	public async searchHero(inputValue: string = this.searchForm.controls?.['searchInput'].value) {
+		this.lastSearch = inputValue;
 		const found = await this.heroesService.search(inputValue);
 		if (!found) {
-			this.message.warning('No someone hero`s name includes yor search');
+			this.message.warning(this.heroesService.searchWarning(inputValue));
 		}
 	}
 

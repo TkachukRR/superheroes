@@ -42,10 +42,22 @@ export class BattlePageComponent implements OnInit {
 	public readonly gotPowerups = signal<string[]>([]);
 	/** Power-up spends the API has not confirmed yet; the fight waits for them so their bonus counts. */
 	public readonly pendingSpends = signal(0);
+	/** True when a fighter could not be loaded; the page offers to try again instead of spinning forever. */
+	public readonly loadFailed = signal(false);
 
 	public ngOnInit(): void {
-		this.setHero();
-		this.setOpponent();
+		this.loadFighters();
+	}
+
+	/** Loads whichever fighter is still missing. */
+	public loadFighters(): void {
+		this.loadFailed.set(false);
+		if (!this.hero()) {
+			this.setHero();
+		}
+		if (!this.opponent()) {
+			this.setOpponent();
+		}
 	}
 
 	public fight() {
@@ -119,18 +131,23 @@ export class BattlePageComponent implements OnInit {
 	}
 
 	private setHero() {
-		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe(response => {
-			if (response.response === 'success') {
-				this.hero.set(response);
-			}
+		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe({
+			next: response => (response.response === 'success' ? this.hero.set(response) : this.loadFailed.set(true)),
+			error: () => this.loadFailed.set(true)
 		});
 	}
 
 	private setOpponent() {
 		const randomOpponentId = this.number.getRandomNumber(MIN_HERO_ID, MAX_HERO_ID);
 
-		this.heroesService.getById(randomOpponentId).subscribe(response => {
-			if (response.response === 'success') {
+		this.heroesService.getById(randomOpponentId).subscribe({
+			error: () => this.loadFailed.set(true),
+			next: response => {
+				if (response.response !== 'success') {
+					this.loadFailed.set(true);
+
+					return;
+				}
 				const powerstatKeys = Object.values(PowerupsNames);
 				powerstatKeys.map(key => {
 					if (response.powerstats[key] === 'null') {

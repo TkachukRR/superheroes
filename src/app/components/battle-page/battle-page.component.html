@@ -30,8 +30,13 @@
 					</div>
 				}
 			</div>
+		} @else if (loadFailed()) {
+			<div role="alert" class="load-error">
+				<p>Could not load the fighters.</p>
+				<button (click)="loadFighters()" type="button" class="btn btn-orange">Try again</button>
+			</div>
 		} @else {
-			<div class="lds-dual-ring loading"></div>
+			<div role="status" aria-label="Loading the fighters" class="lds-dual-ring loading"></div>
 		}
 	</div>
 }

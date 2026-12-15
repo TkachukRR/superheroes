@@ -90,6 +90,8 @@ describe('HeroesService search', () => {
 		expect(service.heroes()).toEqual([]);
 		expect(service.isSuccessfulSearch()).toBe(false);
 		expect(service.loading()).toBe(false);
+		expect(service.searchFailed()).toBe(false);
+		expect(service.searchWarning('zzz')).toBe('No hero name contains "zzz".');
 	});
 
 	it('clears the heroes when the request fails', async () => {
@@ -99,6 +101,8 @@ describe('HeroesService search', () => {
 		expect(await result).toBe(false);
 		expect(service.loading()).toBe(false);
 		expect(service.isSuccessfulSearch()).toBe(false);
+		expect(service.searchFailed()).toBe(true);
+		expect(service.searchWarning('bat')).toBe('The server did not answer. Try again in a minute.');
 	});
 
 	it('loads one hero by id', () => {

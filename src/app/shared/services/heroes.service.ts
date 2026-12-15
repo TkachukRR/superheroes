@@ -25,6 +25,8 @@ export class HeroesService {
 	public readonly heroes = signal<Hero[]>([]);
 	public readonly isSuccessfulSearch = signal(false);
 	public readonly loading = signal(false);
+	/** True when the last search got no answer from the server (not the same as "nothing found"). */
+	public readonly searchFailed = signal(false);
 	public readonly recentSearches = signal<string[]>([]);
 
 	public getByName(name: string) {
@@ -38,10 +40,11 @@ export class HeroesService {
 	/**
 	 * Searches heroes by name and stores the result.
 	 * `onlyStartingWith` keeps heroes whose name starts with the given letter (on-screen keyboard).
-	 * Resolves to `false` when nothing was found.
+	 * Resolves to `false` when nothing was found or the request failed (`searchFailed` tells which).
 	 */
 	public search(name: string, onlyStartingWith?: string): Promise<boolean> {
 		this.loading.set(true);
+		this.searchFailed.set(false);
 
 		return new Promise(resolve => {
 			this.getByName(name).subscribe({
@@ -66,12 +69,18 @@ export class HeroesService {
 				},
 				error: () => {
 					this.loading.set(false);
+					this.searchFailed.set(true);
 					this.heroes.set([]);
 					this.isSuccessfulSearch.set(false);
 					resolve(false);
 				}
 			});
 		});
+	}
+
+	/** The warning to show after a search that resolved to `false`. */
+	public searchWarning(name: string): string {
+		return this.searchFailed() ? 'The server did not answer. Try again in a minute.' : `No hero name contains "${name}".`;
 	}
 
 	public getRecentSearches(): string[] {
