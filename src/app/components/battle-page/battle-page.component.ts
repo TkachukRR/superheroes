@@ -80,8 +80,12 @@ export class BattlePageComponent implements OnInit {
 
 			for (let i = 0; i < winnerGetsPowerupsQuantity; i++) {
 				const randomPowerup = getRandomPowerup();
-				this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
-				void this.userSession.addPowerup(randomPowerup as AvailablePowerup);
+				// Announced only once the API has stored it.
+				void this.userSession.addPowerup(randomPowerup as AvailablePowerup).then(saved => {
+					if (saved) {
+						this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
+					}
+				});
 			}
 			void this.userSession.addBattle(hero, opponent.name, true);
 		}
@@ -92,17 +96,15 @@ export class BattlePageComponent implements OnInit {
 		}
 	}
 
+	/** The bonus counts only after the API has spent the power-up (another tab may have spent the last one). */
 	public async addPower(powerupName: PowerupsNames) {
-		this.changeStat(powerupName, POWERUP_BONUS);
-		// If the API refuses (e.g. another tab spent the last one), the bonus is taken back.
 		if (!(await this.userSession.usePowerup(powerupName))) {
-			this.changeStat(powerupName, -POWERUP_BONUS);
+			return;
 		}
-	}
-
-	private changeStat(powerupName: PowerupsNames, by: number) {
 		this.hero.update(hero =>
-			hero ? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + by}` } } : hero
+			hero
+				? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + POWERUP_BONUS}` } }
+				: hero
 		);
 	}
 
