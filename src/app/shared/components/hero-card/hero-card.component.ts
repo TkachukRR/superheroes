@@ -52,7 +52,7 @@ export class HeroCardComponent {
 	}
 
 	public heroLink(): string[] {
-		return ['/hero-info', this.hero().name.trim().replace(' ', '_')];
+		return ['/hero-info', this.hero().id];
 	}
 
 	public showHeroInfo() {

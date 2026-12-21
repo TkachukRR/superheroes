@@ -64,15 +64,36 @@ describe('HeroSearchPageComponent', () => {
 		expect(cards()).toEqual(['Batman']);
 	});
 
-	it('shows a validation message for a name with spaces', async () => {
+	const type = async (value: string) => {
 		const input = element().querySelector<HTMLInputElement>('#searchInput')!;
-		input.value = 'bat man';
+		input.value = value;
 		input.dispatchEvent(new Event('input'));
 		input.dispatchEvent(new Event('blur'));
 		await fixture.whenStable();
+	};
+	const validation = () => element().querySelector('.search__validation')?.textContent?.trim();
+	const submit = () => element().querySelector<HTMLButtonElement>('.search__submit')!;
 
-		expect(element().querySelector('.search__validation')?.textContent).toContain('Without spaces allowed.');
-		expect(element().querySelector<HTMLButtonElement>('.search__submit')!.disabled).toBe(true);
+	it('searches names with spaces and hyphens', async () => {
+		await type(' Jean-Luc Picard ');
+		expect(validation()).toBe('');
+		submit().click();
+		found(search('Jean-Luc%20Picard'), 'Jean-Luc Picard', ['Jean-Luc Picard']);
+		await fixture.whenStable();
+
+		expect(cards()).toEqual(['Jean-Luc Picard']);
+	});
+
+	it('explains which characters a name can have', async () => {
+		await type('bat/man');
+		expect(validation()).toBe('Use letters, digits, spaces and hyphens.');
+		expect(submit().disabled).toBe(true);
+	});
+
+	it('leaving the empty field shows no error, only a disabled search button', async () => {
+		await type('');
+		expect(validation()).toBe('');
+		expect(submit().disabled).toBe(true);
 	});
 
 	it('repeats a recent search', async () => {
@@ -136,5 +157,6 @@ describe('HeroSearchPageComponent', () => {
 
 		http.expectNone(request => request.url.includes('/search/'));
 		expect(cards()).toEqual(['Batman']);
+		expect(element().querySelector<HTMLInputElement>('#searchInput')!.value).toBe('bat');
 	});
 });

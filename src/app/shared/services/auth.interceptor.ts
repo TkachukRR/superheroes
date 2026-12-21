@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AUTH_URL, AuthService } from './auth.service';
+import { returnTo } from './login-redirect';
 import { MessageService } from './message.service';
 
 /**
@@ -28,7 +29,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 			if (error instanceof HttpErrorResponse && error.status === 401 && !isSignIn && token) {
 				auth.clear();
 				message.warning('Session expired, sign in again');
-				void router.navigate(['/login']);
+				// The page being opened, or the open one. Parallel requests can all answer 401: one redirect is enough.
+				const url = router.currentNavigation()?.extractedUrl.toString() ?? router.url;
+				if (!url.startsWith('/login')) {
+					void router.navigate(['/login'], returnTo(url));
+				}
 			}
 
 			return throwError(() => error);

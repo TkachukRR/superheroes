@@ -18,11 +18,11 @@ export interface HeroesErrorResponse {
 }
 
 /**
- * The SuperHero API answers 200 with `response: "error"` both for a name it does not know and for a
+ * The SuperHero API answers 200 with `response: "error"` both for a name or id it does not know and for a
  * rejected token; only the first means "nothing found", anything else is a server failure.
  */
 export function isNotFound(response: HeroesErrorResponse): boolean {
-	return /not found/i.test(response.error ?? '');
+	return /not found|invalid id/i.test(response.error ?? '');
 }
 
 @Injectable({ providedIn: 'root' })
@@ -42,7 +42,7 @@ export class HeroesService {
 	public readonly recentSearches = signal<string[]>([]);
 
 	public getByName(name: string) {
-		return this.http.get<HeroesSuccessResponse | HeroesErrorResponse>(`${API_URL}/search/${name}`);
+		return this.http.get<HeroesSuccessResponse | HeroesErrorResponse>(`${API_URL}/search/${encodeURIComponent(name)}`);
 	}
 
 	public getById(id: number) {
@@ -111,6 +111,11 @@ export class HeroesService {
 	/** The warning to show after a search that resolved to `false`. */
 	public searchWarning(name: string = this.lastSearch.name): string {
 		return this.searchFailed() ? 'The server did not answer. Try again in a minute.' : `No hero name contains "${name}".`;
+	}
+
+	/** The name searched last; empty after an on-screen keyboard search, which is by letter. */
+	public lastSearchName(): string {
+		return this.lastSearch.onlyStartingWith ? '' : this.lastSearch.name;
 	}
 
 	public getRecentSearches(): string[] {

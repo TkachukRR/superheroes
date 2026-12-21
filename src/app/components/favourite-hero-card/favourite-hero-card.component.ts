@@ -22,7 +22,7 @@ export class FavouriteHeroCardComponent {
 	private readonly fights = computed(() => this.userSession.getBattles().filter(battle => battle.heroId === this.hero().id));
 	public readonly fightsQuantity = computed(() => this.fights().length);
 	public readonly winsQuantity = computed(() => this.fights().filter(battle => battle.win).length);
-	public readonly defeatsQuantity = computed(() => this.fights().filter(battle => !battle.win).length);
+	public readonly defeatsQuantity = computed(() => this.fights().filter(battle => !battle.win && !battle.draw).length);
 
 	public removeFromFavourites(id: string) {
 		void this.userSession.removeFromFavourites(id);
@@ -52,7 +52,7 @@ export class FavouriteHeroCardComponent {
 		return this.isSelected;
 	}
 
-	public showHeroInfo(heroName: string) {
-		void this.router.navigate(['/hero-info', heroName.trim().replace(' ', '_')]);
+	public showHeroInfo() {
+		void this.router.navigate(['/hero-info', this.hero().id]);
 	}
 }

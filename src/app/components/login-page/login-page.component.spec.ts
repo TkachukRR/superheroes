@@ -40,7 +40,7 @@ describe('LoginPageComponent', () => {
 		sessionStorage.clear();
 		TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
 		http = TestBed.inject(HttpTestingController);
-		navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true) as never;
+		navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true) as never;
 	});
 
 	afterEach(() => http.verify());
@@ -96,7 +96,7 @@ describe('LoginPageComponent', () => {
 		await settle();
 
 		expect(localStorage.length).toBe(0);
-		expect(navigate).toHaveBeenCalledWith(['/user', 'search']);
+		expect(navigate).toHaveBeenCalledWith('/user/search', { replaceUrl: true });
 	});
 
 	it('shows the API message for a wrong password', async () => {
@@ -183,6 +183,6 @@ describe('LoginPageComponent', () => {
 		http.expectOne(ME_URL).flush({ id: 1, email: 'demo@superheroes.local', name: 'Demo', selectedHeroId: null });
 		await settle();
 
-		expect(navigate).toHaveBeenCalledWith(['/user', 'search']);
+		expect(navigate).toHaveBeenCalledWith('/user/search', { replaceUrl: true });
 	});
 });

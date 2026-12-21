@@ -1,26 +1,22 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, signal, inject } from '@angular/core';
-import { Hero, AvailablePowerup } from '../../shared/interfaces';
-import { PowerupsNames, PowerupsTitles } from '../../shared/powersups.enums';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { UpperCasePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { FightResult, Hero, HeroPowerStats, PendingBattle } from '../../shared/interfaces';
+import { PowerupsNames } from '../../shared/powersups.enums';
 import { HeroesService } from '../../shared/services/heroes.service';
-import { RandomNumberService } from '../../shared/services/random-number.service';
+import { MessageService } from '../../shared/services/message.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import {
-	MAX_HERO_ID,
-	MAX_HERO_RANDOM_POWER,
-	MAX_OPPONENT_RANDOM_POWER,
-	MAX_POWERUPS_WINNER_GETS,
-	MIN_HERO_ID,
-	MIN_HERO_RANDOM_POWER,
-	MIN_OPPONENT_RANDOM_POWER
-} from './battle-page.constants';
+import { FighterComponent } from '../fighter/fighter.component';
+import { TimerComponent } from '../timer/timer.component';
+
 /** Every power-up adds this much to its stat (the API's PowerupBonus). */
 const POWERUP_BONUS = 10;
 
-import { FighterComponent } from '../fighter/fighter.component';
-import { TimerComponent } from '../timer/timer.component';
-import { UpperCasePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-
+/**
+ * The server picks the opponent and decides the fight (ADR 0010); this page shows both.
+ * Power-ups chosen here are only sent, and spent, with the fight.
+ */
 @Component({
 	selector: 'app-battle-page',
 	imports: [FighterComponent, TimerComponent, UpperCasePipe, RouterLink],
@@ -29,27 +25,51 @@ import { RouterLink } from '@angular/router';
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BattlePageComponent implements OnInit {
-	private userSession = inject(UserSessionService);
-	private heroesService = inject(HeroesService);
-	private number = inject(RandomNumberService);
+	private readonly userSession = inject(UserSessionService);
+	private readonly heroesService = inject(HeroesService);
+	private readonly message = inject(MessageService);
 
-	public readonly hero = signal<Hero | undefined>(undefined);
-	public readonly opponent = signal<Hero | undefined>(undefined);
+	private readonly baseHero = signal<Hero | undefined>(undefined);
+	private readonly battle = signal<PendingBattle | undefined>(undefined);
+	/** Power stat → power-ups chosen for this fight. */
+	private readonly chosen = signal<Partial<Record<PowerupsNames, number>>>({});
+	/** Requests in flight, so "Try again" repeats only the one that failed. */
+	private heroLoading = false;
+	private battleLoading = false;
+
+	/** The hero with the chosen power-ups added to the stats. */
+	public readonly hero = computed(() => {
+		const hero = this.baseHero();
+
+		return hero && { ...hero, powerstats: addBonuses(hero.powerstats, this.chosen()) };
+	});
+	public readonly opponent = computed(() => this.battle()?.opponent);
 	public readonly fightersLoaded = computed(() => !!this.hero() && !!this.opponent());
-	public readonly powerups = computed(() => this.userSession.getPowerups());
-	public readonly showTimer = signal(false);
-	public readonly winner = signal<Hero | undefined>(undefined);
-	public readonly showWinner = signal(false);
-	public readonly gotPowerups = signal<string[]>([]);
-	/** Power-up spends the API has not confirmed yet; the fight waits for them so their bonus counts. */
-	public readonly pendingSpends = signal(0);
 	/** True when a fighter could not be loaded; the page offers to try again instead of spinning forever. */
 	public readonly loadFailed = signal(false);
-	/** Requests in flight, so "Try again" retries only the fighter that failed, never one still loading. */
-	private heroLoading = false;
-	private opponentLoading = false;
-	/** Counts fights, so a reward the API stores after "Fight again" is not shown for the next fight. */
-	private round = 0;
+	/** The user's power-ups without the ones already chosen for this fight. */
+	public readonly powerups = computed(() =>
+		this.userSession
+			.getPowerups()
+			.map(powerup => ({ ...powerup, quantity: Math.max(0, powerup.quantity - (this.chosen()[powerup.powerName] ?? 0)) }))
+	);
+
+	public readonly fighting = signal(false);
+	public readonly showTimer = signal(false);
+	private readonly fightResult = signal<FightResult | undefined>(undefined);
+	/** The result, once the countdown is over too. */
+	public readonly result = computed(() => (this.showTimer() ? undefined : this.fightResult()));
+	public readonly winner = computed(() => {
+		const battle = this.result()?.battle;
+
+		return !battle || battle.draw ? undefined : battle.win ? this.hero() : this.opponent();
+	});
+	public readonly rewards = computed(() =>
+		this.result()
+			?.rewards.map(reward => reward.title)
+			.join(', ')
+	);
+	public readonly levelUp = signal(false);
 
 	public ngOnInit(): void {
 		this.loadFighters();
@@ -58,105 +78,74 @@ export class BattlePageComponent implements OnInit {
 	/** Loads whichever fighter is still missing. */
 	public loadFighters(): void {
 		this.loadFailed.set(false);
-		if (!this.hero() && !this.heroLoading) {
-			this.setHero();
+		if (!this.baseHero() && !this.heroLoading) {
+			this.loadHero();
 		}
-		if (!this.opponent() && !this.opponentLoading) {
-			this.setOpponent();
+		if (!this.battle() && !this.battleLoading) {
+			void this.loadBattle();
 		}
 	}
 
-	public fight() {
-		const hero = this.hero();
-		const opponent = this.opponent();
-		if (!hero || !opponent || this.pendingSpends()) {
+	public choosePowerup(powerName: PowerupsNames): void {
+		this.chosen.update(chosen => ({ ...chosen, [powerName]: (chosen[powerName] ?? 0) + 1 }));
+	}
+
+	public async fight(): Promise<void> {
+		const hero = this.baseHero();
+		const battle = this.battle();
+		if (!hero || !battle || this.fighting()) {
 			return;
 		}
-		const round = ++this.round;
-		const heroPower = this.calculatePower(hero);
-		const opponentPower = this.calculatePower(opponent);
-
-		const randomHeroPower = this.number.getRandomNumber(MIN_HERO_RANDOM_POWER, MAX_HERO_RANDOM_POWER);
-		const randomOpponentPower = this.number.getRandomNumber(MIN_OPPONENT_RANDOM_POWER, MAX_OPPONENT_RANDOM_POWER);
-
-		const totalHeroPower = heroPower + randomHeroPower;
-		const totalOpponentPower = opponentPower + randomOpponentPower;
+		this.fighting.set(true);
 		this.showTimer.set(true);
-
-		if (totalHeroPower > totalOpponentPower) {
-			this.winner.set(hero);
-
-			const winnerGetsPowerupsQuantity = this.number.getRandomNumber(0, MAX_POWERUPS_WINNER_GETS);
-			const getRandomPowerup = () => {
-				const powerupsArray = Object.entries(PowerupsTitles);
-				const powerup = powerupsArray[this.number.getRandomNumber(0, powerupsArray.length - 1)];
-
-				return {
-					addPowerfull: 10,
-					powerName: powerup[0].toLowerCase(),
-					quantity: 1,
-					title: powerup[1]
-				};
-			};
-
-			for (let i = 0; i < winnerGetsPowerupsQuantity; i++) {
-				const randomPowerup = getRandomPowerup();
-				// Announced only once the API has stored it.
-				void this.userSession.addPowerup(randomPowerup as AvailablePowerup).then(saved => {
-					if (saved && round === this.round) {
-						this.gotPowerups.update(titles => [...titles, randomPowerup.title]);
-					}
-				});
-			}
-			void this.userSession.addBattle(hero, opponent.name, true);
-		}
-
-		if (totalHeroPower < totalOpponentPower) {
-			this.winner.set(opponent);
-			void this.userSession.addBattle(hero, opponent.name, false);
+		const level = this.userSession.progress()?.level;
+		try {
+			const result = await this.userSession.fight(battle.id, hero.id, this.chosen());
+			this.levelUp.set(level !== undefined && result.level > level);
+			this.fightResult.set(result);
+		} catch (error) {
+			this.showTimer.set(false);
+			this.onFightError(error);
+		} finally {
+			this.fighting.set(false);
 		}
 	}
 
-	/** The bonus counts only after the API has spent the power-up (another tab may have spent the last one). */
-	public async addPower(powerupName: PowerupsNames) {
-		this.pendingSpends.update(count => count + 1);
-		const spent = await this.userSession.usePowerup(powerupName);
-		this.pendingSpends.update(count => count - 1);
-		if (!spent) {
+	/** A new opponent; power-ups can be chosen again. */
+	public fightAgain(): void {
+		this.fightResult.set(undefined);
+		this.battle.set(undefined);
+		this.chosen.set({});
+		this.loadFighters();
+	}
+
+	private onFightError(error: unknown): void {
+		const status = error instanceof HttpErrorResponse ? error.status : 0;
+		if (status === 401) {
+			return; // The interceptor has opened the login page.
+		}
+		if (status === 409) {
+			this.message.warning('This battle is already over. Here is the next one.');
+			this.fightAgain();
+
 			return;
 		}
-		this.hero.update(hero =>
-			hero
-				? { ...hero, powerstats: { ...hero.powerstats, [powerupName]: `${+hero.powerstats[powerupName] + POWERUP_BONUS}` } }
-				: hero
-		);
+		if (status === 400) {
+			this.message.warning('These power-ups are already spent. Choose again.');
+			this.chosen.set({});
+
+			return;
+		}
+		this.message.warning('The server did not answer. Try again in a minute.');
 	}
 
-	/** A new opponent; the hero is loaded again too, so the power-up bonuses of the last fight are gone. */
-	public fightAgain(): void {
-		this.round++;
-		this.loadFailed.set(false);
-		this.showWinner.set(false);
-		this.winner.set(undefined);
-		this.gotPowerups.set([]);
-		this.hero.set(undefined);
-		this.opponent.set(undefined);
-		this.setHero();
-		this.setOpponent();
-	}
-
-	public onTimerFinished() {
-		this.showTimer.set(false);
-		this.showWinner.set(true);
-	}
-
-	private setHero() {
+	private loadHero(): void {
 		this.heroLoading = true;
 		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe({
 			next: response => {
 				this.heroLoading = false;
 				if (response.response === 'success') {
-					this.hero.set(response);
+					this.baseHero.set(response);
 				} else {
 					this.loadFailed.set(true);
 				}
@@ -168,37 +157,24 @@ export class BattlePageComponent implements OnInit {
 		});
 	}
 
-	private setOpponent() {
-		const randomOpponentId = this.number.getRandomNumber(MIN_HERO_ID, MAX_HERO_ID);
+	private async loadBattle(): Promise<void> {
+		this.battleLoading = true;
+		try {
+			this.battle.set(await this.userSession.startBattle());
+		} catch {
+			this.loadFailed.set(true);
+		} finally {
+			this.battleLoading = false;
+		}
+	}
+}
 
-		this.opponentLoading = true;
-		this.heroesService.getById(randomOpponentId).subscribe({
-			error: () => {
-				this.opponentLoading = false;
-				this.loadFailed.set(true);
-			},
-			next: response => {
-				this.opponentLoading = false;
-				if (response.response !== 'success') {
-					this.loadFailed.set(true);
-
-					return;
-				}
-				const powerstatKeys = Object.values(PowerupsNames);
-				powerstatKeys.map(key => {
-					if (response.powerstats[key] === 'null') {
-						response.powerstats[key] = '0';
-					}
-				});
-				this.opponent.set(response);
-			}
-		});
+/** The SuperHero API sends "null" for a stat it does not know; it counts as 0, as on the server. */
+function addBonuses(stats: HeroPowerStats, chosen: Partial<Record<PowerupsNames, number>>): HeroPowerStats {
+	const result = { ...stats };
+	for (const name of Object.values(PowerupsNames)) {
+		result[name] = String((Number(stats[name]) || 0) + (chosen[name] ?? 0) * POWERUP_BONUS);
 	}
 
-	private calculatePower(figter: Hero): number {
-		const powers = Object.values(figter.powerstats);
-		const totalPower = powers.reduce((total: number, power) => total + +power, 0);
-
-		return totalPower;
-	}
+	return result;
 }

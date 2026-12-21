@@ -2,18 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { HeroInfoPageComponent } from './hero-info-page.component';
 import { makeHero } from '../../../../testing/heroes';
 
 describe('HeroInfoPageComponent', () => {
+	const params = new BehaviorSubject({ hero: 'Iron_Man' });
+
 	beforeEach(() => {
+		params.next({ hero: 'Iron_Man' });
 		TestBed.configureTestingModule({
 			providers: [
 				provideHttpClient(),
 				provideHttpClientTesting(),
 				provideRouter([]),
-				{ provide: ActivatedRoute, useValue: { params: of({ heroName: 'Iron_Man' }) } }
+				{ provide: ActivatedRoute, useValue: { params } }
 			]
 		});
 	});
@@ -24,7 +27,7 @@ describe('HeroInfoPageComponent', () => {
 		expect(fixture.nativeElement.querySelector('.hero')).toBeNull();
 
 		TestBed.inject(HttpTestingController)
-			.expectOne(request => request.url.endsWith('/search/Iron_Man'))
+			.expectOne(request => request.url.endsWith('/search/Iron%20Man'))
 			.flush({ response: 'success', 'results-for': 'Iron_Man', results: [makeHero(346, 'Iron Man', 85)] });
 		await fixture.whenStable();
 
@@ -34,31 +37,71 @@ describe('HeroInfoPageComponent', () => {
 		expect(text).toContain('Publisher: Marvel');
 	});
 
+	it('opens a hero by id, so heroes with the same name do not mix up', async () => {
+		params.next({ hero: '70' });
+		const fixture = TestBed.createComponent(HeroInfoPageComponent);
+		fixture.detectChanges();
+		TestBed.inject(HttpTestingController)
+			.expectOne(request => request.url.endsWith('/heroes/70'))
+			.flush(makeHero(70, 'Batman', 81));
+		await fixture.whenStable();
+
+		expect(fixture.nativeElement.textContent).toContain('Combat: 81');
+	});
+
+	it('says so when there is no hero with this id', async () => {
+		params.next({ hero: '999' });
+		const fixture = TestBed.createComponent(HeroInfoPageComponent);
+		fixture.detectChanges();
+		TestBed.inject(HttpTestingController)
+			.expectOne(request => request.url.endsWith('/heroes/999'))
+			.flush({ response: 'error', error: 'invalid id' });
+		await fixture.whenStable();
+
+		expect(fixture.nativeElement.textContent).toContain('No such hero.');
+	});
+
+	it('by name, prefers the exact match over the first result', async () => {
+		params.next({ hero: 'Superman' });
+		const fixture = TestBed.createComponent(HeroInfoPageComponent);
+		fixture.detectChanges();
+		TestBed.inject(HttpTestingController)
+			.expectOne(request => request.url.endsWith('/search/Superman'))
+			.flush({
+				response: 'success',
+				'results-for': 'Superman',
+				results: [makeHero(195, 'Cyborg Superman'), makeHero(644, 'Superman')]
+			});
+		await fixture.whenStable();
+
+		expect(fixture.nativeElement.querySelector('.hero__name').textContent).toBe('Superman');
+	});
+
 	it('shows a spinner while loading', () => {
 		const fixture = TestBed.createComponent(HeroInfoPageComponent);
 		fixture.detectChanges();
 
 		expect(fixture.nativeElement.querySelector('.lds-dual-ring')).not.toBeNull();
-		TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/search/Iron_Man'));
+		TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/search/Iron%20Man'));
 	});
 
 	it('says so when the hero is not found', async () => {
 		const fixture = TestBed.createComponent(HeroInfoPageComponent);
 		fixture.detectChanges();
 		TestBed.inject(HttpTestingController)
-			.expectOne(request => request.url.endsWith('/search/Iron_Man'))
+			.expectOne(request => request.url.endsWith('/search/Iron%20Man'))
 			.flush({ response: 'error', error: 'character with given name not found' });
 		await fixture.whenStable();
 
 		expect(fixture.nativeElement.querySelector('.hero')).toBeNull();
-		expect(fixture.nativeElement.textContent).toContain('No hero with this name.');
+		expect(fixture.nativeElement.textContent).toContain('No such hero.');
 	});
 
 	it('a SuperHero API error other than "not found" is shown as a server failure', async () => {
 		const fixture = TestBed.createComponent(HeroInfoPageComponent);
 		fixture.detectChanges();
 		TestBed.inject(HttpTestingController)
-			.expectOne(request => request.url.endsWith('/search/Iron_Man'))
+			.expectOne(request => request.url.endsWith('/search/Iron%20Man'))
 			.flush({ response: 'error', error: 'access denied' });
 		await fixture.whenStable();
 
@@ -69,7 +112,7 @@ describe('HeroInfoPageComponent', () => {
 		const fixture = TestBed.createComponent(HeroInfoPageComponent);
 		fixture.detectChanges();
 		TestBed.inject(HttpTestingController)
-			.expectOne(request => request.url.endsWith('/search/Iron_Man'))
+			.expectOne(request => request.url.endsWith('/search/Iron%20Man'))
 			.flush('', { status: 503, statusText: 'Service Unavailable' });
 		await fixture.whenStable();
 
@@ -84,6 +127,6 @@ describe('HeroInfoPageComponent', () => {
 		(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.back')!.click();
 
 		expect(navigate).toHaveBeenCalledWith(['/user', 'search']);
-		TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/search/Iron_Man'));
+		TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/search/Iron%20Man'));
 	});
 });

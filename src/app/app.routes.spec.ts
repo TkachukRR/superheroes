@@ -4,9 +4,10 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { AppComponent } from './app.component';
+import { HeaderComponent } from './components/header/header.component';
 import { AuthService } from './shared/services/auth.service';
 import { makeHero } from '../testing/heroes';
-import { FakeUserData, fakeApi, storeToken } from '../testing/fake-api';
+import { FakeUserData, fakeApi, signIn, storeToken } from '../testing/fake-api';
 import { environment } from '../environments/environment';
 
 describe('app routes', () => {
@@ -22,7 +23,7 @@ describe('app routes', () => {
 		setup();
 		const harness = await RouterTestingHarness.create();
 		await harness.navigateByUrl('/user/info/heroes');
-		expect(TestBed.inject(Router).url).toBe('/login');
+		expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fuser%2Finfo%2Fheroes');
 		expect(harness.routeNativeElement?.querySelector('.login__header')?.textContent).toBe('Sign in');
 	});
 
@@ -39,7 +40,11 @@ describe('app routes', () => {
 
 		await harness.navigateByUrl('/user/search');
 		http.expectOne(request => request.url.endsWith('/search/super'));
-		(harness.routeNativeElement as HTMLElement).querySelector<HTMLButtonElement>('.user__logout')!.click();
+		const header = TestBed.createComponent(HeaderComponent);
+		await TestBed.inject(Router).navigateByUrl('/user/info');
+		expect(TestBed.inject(Router).url).toBe('/user/info/heroes');
+		await header.whenStable();
+		(header.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.nav__logout')!.click();
 		const logout = http.expectOne(`${environment.apiBaseUrl}/api/auth/logout`);
 		expect(logout.request.headers.get('Authorization')).toBe('Bearer test-token');
 		logout.flush(null, { status: 204, statusText: 'No Content' });
@@ -48,6 +53,16 @@ describe('app routes', () => {
 		expect(TestBed.inject(AuthService).checkAuthenticated()).toBe(false);
 		expect(TestBed.inject(Router).url).toBe('/login');
 		expect(localStorage.length).toBe(0);
+	});
+
+	it('opens the search instead of an empty /user page or the login form of a signed-in user', async () => {
+		setup();
+		storeToken();
+		const harness = await RouterTestingHarness.create();
+		for (const url of ['/user', '/login']) {
+			await harness.navigateByUrl(url);
+			expect(TestBed.inject(Router).url).toBe('/user/search');
+		}
 	});
 
 	it('after logout no protected page opens by URL', async () => {
@@ -66,31 +81,51 @@ describe('app routes', () => {
 			'/hero-info/Batman'
 		]) {
 			await harness.navigateByUrl(url);
-			expect(TestBed.inject(Router).url).toBe('/login');
+			expect(TestBed.inject(Router).url).toMatch(/^\/login/);
 		}
 	});
 });
 
 describe('AppComponent', () => {
-	it('renders the header with the battle link and the toast area', async () => {
-		TestBed.configureTestingModule({ providers: [provideRouter([])] });
+	it('renders the header with the menu and the toast area', async () => {
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...fakeApi({ xp: 120 }).providers] });
+		await signIn();
 		const fixture = TestBed.createComponent(AppComponent);
 		await TestBed.inject(Router).navigateByUrl('/');
 		await fixture.whenStable();
 		const element = fixture.nativeElement as HTMLElement;
 
 		expect(element.querySelector('.title__link')?.textContent).toBe('Super Heroes');
-		expect(element.querySelector('.button__battle')?.getAttribute('href')).toBe('/battle');
+		expect([...element.querySelectorAll('.nav a')].map(link => link.getAttribute('href'))).toEqual([
+			'/user/search',
+			'/user/info',
+			'/battle',
+			'/leaderboard'
+		]);
+		expect(element.querySelector('.level')?.textContent).toBe('Level 2 · 120 / 300 XP');
 		expect(element.querySelector('app-main-layout router-outlet')).not.toBeNull();
 		expect(element.querySelector('app-message-window')).not.toBeNull();
 	});
 
-	it('hides the battle link on the login page', async () => {
+	it('a guest on the leaderboard gets a menu with sign-in and no level', async () => {
+		sessionStorage.clear();
+		TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'leaderboard', children: [] }])] });
+		const fixture = TestBed.createComponent(AppComponent);
+		await TestBed.inject(Router).navigateByUrl('/leaderboard');
+		await fixture.whenStable();
+		const element = fixture.nativeElement as HTMLElement;
+
+		expect([...element.querySelectorAll('.nav a')].map(link => link.getAttribute('href'))).toEqual(['/leaderboard', '/login']);
+		expect(element.querySelector('.level')).toBeNull();
+		expect(element.querySelector('.nav__logout')).toBeNull();
+	});
+
+	it('hides the menu on the login page', async () => {
 		TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'login', children: [] }])] });
 		const fixture = TestBed.createComponent(AppComponent);
 		await TestBed.inject(Router).navigateByUrl('/login');
 		await fixture.whenStable();
 
-		expect((fixture.nativeElement as HTMLElement).querySelector('.button__battle')).toBeNull();
+		expect((fixture.nativeElement as HTMLElement).querySelector('.nav')).toBeNull();
 	});
 });

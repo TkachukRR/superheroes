@@ -1,0 +1,55 @@
+.title {
+	margin: 10px 0 16px;
+	text-align: center;
+}
+
+.loading {
+	display: block;
+	margin: 32px auto;
+}
+
+.leaders {
+	width: 100%;
+	max-width: 640px;
+	margin: 0 auto;
+	border-collapse: collapse;
+	background-color: #f6fc9c;
+
+	th,
+	td {
+		padding: 8px;
+		text-align: center;
+	}
+
+	thead {
+		background-color: #07bd07;
+	}
+
+	tbody tr + tr {
+		border-top: 1px solid #ccc;
+	}
+
+	&__name {
+		overflow-wrap: anywhere;
+	}
+}
+
+.note {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	margin: 32px auto;
+	padding: 16px 24px;
+	width: max-content;
+	max-width: 100%;
+	text-align: center;
+	font-weight: 700;
+	background-color: rgba(255, 255, 255, 0.85);
+	border-radius: 5px;
+}
+
+.rules {
+	margin-top: 16px;
+	text-align: center;
+}

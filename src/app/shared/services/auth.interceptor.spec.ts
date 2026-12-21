@@ -38,7 +38,19 @@ describe('authInterceptor', () => {
 		expect(failed).toHaveBeenCalled();
 		expect(TestBed.inject(AuthService).checkAuthenticated()).toBe(false);
 		expect(warning).toHaveBeenCalledWith('Session expired, sign in again');
-		expect(navigate).toHaveBeenCalledWith(['/login']);
+		expect(navigate).toHaveBeenCalledWith(['/login'], {});
+	});
+
+	it('remembers the open page and redirects once when several requests answer 401', () => {
+		const url = vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/user/info/battles');
+		client.get(ME_URL).subscribe({ error: () => undefined });
+		client.get(`${ME_URL}/battles`).subscribe({ error: () => undefined });
+		http.expectOne(ME_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+		expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/user/info/battles' } });
+
+		url.mockReturnValue('/login?returnUrl=%2Fuser%2Finfo%2Fbattles');
+		http.expectOne(`${ME_URL}/battles`).flush(null, { status: 401, statusText: 'Unauthorized' });
+		expect(navigate).toHaveBeenCalledTimes(1);
 	});
 
 	it('leaves a 401 from the login form to the login page', () => {

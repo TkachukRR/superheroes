@@ -1,11 +1,20 @@
 <div class="select__page">
 	<div class="search">
-		<button (click)="toggleShowKeyboard()" type="button" class="btn search__keyboard">{{ _keyboardButtonValue }}</button>
+		<button
+			[attr.aria-expanded]="keyboardVisible"
+			[attr.aria-label]="'Search by first letter: ' + _keyboardButtonValue"
+			(click)="toggleShowKeyboard()"
+			type="button"
+			title="Search by first letter"
+			class="btn search__keyboard">
+			{{ _keyboardButtonValue }}
+		</button>
 
 		<form [formGroup]="searchForm" (ngSubmit)="searchHero()" class="search__form">
 			<label for="searchInput" class="search__label">Let's find your hero!</label>
 			<input
-				[ngClass]="{ 'search__form-invalid': searchForm.get('searchInput')?.invalid && searchForm.get('searchInput')?.touched }"
+				[ngClass]="{ 'search__form-invalid': searchForm.get('searchInput')?.errors?.['pattern'] }"
+				[maxLength]="maxSearchLength"
 				id="searchInput"
 				type="text"
 				placeholder="Enter hero name"
@@ -41,11 +50,8 @@
 			</button>
 		</form>
 		<div class="search__validation">
-			@if (searchForm.get('searchInput')?.errors?.['required'] && searchForm.get('searchInput')?.touched) {
-				<p>Can not be empty.</p>
-			}
-			@if (searchForm.get('searchInput')?.errors?.['pattern'] && searchForm.get('searchInput')?.touched) {
-				<p>Without spaces allowed.</p>
+			@if (searchForm.get('searchInput')?.errors?.['pattern']) {
+				<p>Use letters, digits, spaces and hyphens.</p>
 			}
 		</div>
 
