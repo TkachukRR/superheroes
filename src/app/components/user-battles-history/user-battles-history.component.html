@@ -29,7 +29,7 @@
 				<tr class="history__row">
 					<td class="history__col-date">{{ fight.date | date: 'medium' }}</td>
 					<td class="history__col-hero">
-						<button (click)="showHeroInfo(fight.hero)" type="button" class="history__link">{{ fight.hero }}</button>
+						<button (click)="showHeroInfo(fight.heroId)" type="button" class="history__link">{{ fight.hero }}</button>
 					</td>
 					<td class="history__col-opponent">
 						<button (click)="showHeroInfo(fight.opponent)" type="button" class="history__link">{{ fight.opponent }}</button>

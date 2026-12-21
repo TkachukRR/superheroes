@@ -53,7 +53,7 @@ describe('HeroCardComponent', () => {
 		await fixture.whenStable();
 		const card = (fixture.nativeElement as HTMLElement).querySelector('app-hero-card')!;
 
-		expect(card.querySelector('.card__link')?.getAttribute('href')).toBe('/hero-info/Iron_Man');
+		expect(card.querySelector('.card__link')?.getAttribute('href')).toBe('/hero-info/1');
 		expect(card.querySelector('.hero__buttons-select')?.getAttribute('aria-label')).toBe('Select for battle: Iron Man');
 		expect(card.querySelector('.hero__buttons-favourites')?.getAttribute('aria-label')).toBe('Add to favourites: Iron Man');
 	});
@@ -98,6 +98,6 @@ describe('HeroCardComponent', () => {
 		await fixture.whenStable();
 
 		fixture.nativeElement.querySelector('.card').click();
-		expect(navigate).toHaveBeenCalledWith(['/hero-info', 'Iron_Man']);
+		expect(navigate).toHaveBeenCalledWith(['/hero-info', '1']);
 	});
 });

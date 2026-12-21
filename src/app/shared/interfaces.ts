@@ -52,6 +52,7 @@ export interface Battle {
 
 export interface FightHistory {
 	hero: string;
+	heroId: string;
 	date: Date;
 	opponent: string;
 	win: boolean;

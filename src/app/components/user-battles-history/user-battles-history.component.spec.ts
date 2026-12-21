@@ -75,6 +75,9 @@ describe('UserBattlesHistoryComponent', () => {
 		const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 		(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('tbody .history__col-opponent button')!.click();
 		expect(navigate).toHaveBeenCalledWith(['/hero-info', 'Joker']);
+
+		(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('tbody .history__col-hero button')!.click();
+		expect(navigate).toHaveBeenLastCalledWith(['/hero-info', '1']);
 	});
 
 	it('with no battles, shows a link to the battle instead of an empty table', async () => {

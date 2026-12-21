@@ -61,7 +61,7 @@ describe('UserHeroesComponent', () => {
 		expect(api.state.selectedHeroId).toBe('2');
 
 		element.querySelector<HTMLButtonElement>('.hero__buttons-more')!.click();
-		expect(navigate).toHaveBeenCalledWith(['/hero-info', 'Batman']);
+		expect(navigate).toHaveBeenCalledWith(['/hero-info', '1']);
 	});
 
 	it('with no favourites, says so and links to the search', async () => {

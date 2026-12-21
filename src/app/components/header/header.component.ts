@@ -1,17 +1,20 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { AuthService } from '../../shared/services/auth.service';
 
 @Component({
 	selector: 'app-header',
-	imports: [RouterLink],
+	imports: [RouterLink, RouterLinkActive],
 	templateUrl: './header.component.html',
 	styleUrls: ['./header.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HeaderComponent {
-	/** The Battle link leads nowhere before sign-in, so the login page hides it. */
+	private readonly auth = inject(AuthService);
+
+	/** The menu leads nowhere before sign-in, so the login page hides it. */
 	public readonly onLoginPage = toSignal(
 		inject(Router).events.pipe(
 			filter(event => event instanceof NavigationEnd),
@@ -19,4 +22,8 @@ export class HeaderComponent {
 		),
 		{ initialValue: true }
 	);
+
+	public logout(): void {
+		void this.auth.logout();
+	}
 }
