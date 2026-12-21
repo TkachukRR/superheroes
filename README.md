@@ -126,7 +126,7 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 | `/user/info/heroes` | Favourite heroes |
 | `/user/info/battles` | Battle history |
 | `/user/info/powerups` | Power-ups |
-| `/hero-info/:heroName` | Hero details |
+| `/hero-info/:hero` | Hero details (id or name) |
 | `/battle` | Battle |
 
 ## Architecture decisions
