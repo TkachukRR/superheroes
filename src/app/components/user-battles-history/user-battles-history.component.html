@@ -32,9 +32,11 @@
 						<button (click)="showHeroInfo(fight.heroId)" type="button" class="history__link">{{ fight.hero }}</button>
 					</td>
 					<td class="history__col-opponent">
-						<button (click)="showHeroInfo(fight.opponent)" type="button" class="history__link">{{ fight.opponent }}</button>
+						<button (click)="showHeroInfo(fight.opponentId ?? fight.opponent)" type="button" class="history__link">
+							{{ fight.opponent }}
+						</button>
 					</td>
-					<td class="history__col-result">{{ fight.win ? 'win' : 'lost' }}</td>
+					<td class="history__col-result">{{ fight.result }}</td>
 				</tr>
 			}
 		</tbody>

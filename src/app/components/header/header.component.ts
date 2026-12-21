@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../shared/services/auth.service';
+import { UserSessionService } from '../../shared/services/user-session.service';
 
 @Component({
 	selector: 'app-header',
@@ -14,13 +15,15 @@ import { AuthService } from '../../shared/services/auth.service';
 export class HeaderComponent {
 	private readonly auth = inject(AuthService);
 
-	/** The menu leads nowhere before sign-in, so the login page hides it. */
-	public readonly onLoginPage = toSignal(
+	public readonly progress = inject(UserSessionService).progress;
+
+	/** The login page has no menu; a guest on the public leaderboard gets a short one. */
+	public readonly menu = toSignal(
 		inject(Router).events.pipe(
 			filter(event => event instanceof NavigationEnd),
-			map(event => event.urlAfterRedirects.startsWith('/login'))
+			map(event => (event.urlAfterRedirects.startsWith('/login') ? 'none' : this.auth.checkAuthenticated() ? 'user' : 'guest'))
 		),
-		{ initialValue: true }
+		{ initialValue: 'none' }
 	);
 
 	public logout(): void {

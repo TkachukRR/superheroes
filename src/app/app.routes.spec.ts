@@ -7,7 +7,7 @@ import { AppComponent } from './app.component';
 import { HeaderComponent } from './components/header/header.component';
 import { AuthService } from './shared/services/auth.service';
 import { makeHero } from '../testing/heroes';
-import { FakeUserData, fakeApi, storeToken } from '../testing/fake-api';
+import { FakeUserData, fakeApi, signIn, storeToken } from '../testing/fake-api';
 import { environment } from '../environments/environment';
 
 describe('app routes', () => {
@@ -88,7 +88,8 @@ describe('app routes', () => {
 
 describe('AppComponent', () => {
 	it('renders the header with the menu and the toast area', async () => {
-		TestBed.configureTestingModule({ providers: [provideRouter([])] });
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...fakeApi({ xp: 120 }).providers] });
+		await signIn();
 		const fixture = TestBed.createComponent(AppComponent);
 		await TestBed.inject(Router).navigateByUrl('/');
 		await fixture.whenStable();
@@ -98,10 +99,25 @@ describe('AppComponent', () => {
 		expect([...element.querySelectorAll('.nav a')].map(link => link.getAttribute('href'))).toEqual([
 			'/user/search',
 			'/user/info',
-			'/battle'
+			'/battle',
+			'/leaderboard'
 		]);
+		expect(element.querySelector('.level')?.textContent).toBe('Level 2 · 120 / 300 XP');
 		expect(element.querySelector('app-main-layout router-outlet')).not.toBeNull();
 		expect(element.querySelector('app-message-window')).not.toBeNull();
+	});
+
+	it('a guest on the leaderboard gets a menu with sign-in and no level', async () => {
+		sessionStorage.clear();
+		TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'leaderboard', children: [] }])] });
+		const fixture = TestBed.createComponent(AppComponent);
+		await TestBed.inject(Router).navigateByUrl('/leaderboard');
+		await fixture.whenStable();
+		const element = fixture.nativeElement as HTMLElement;
+
+		expect([...element.querySelectorAll('.nav a')].map(link => link.getAttribute('href'))).toEqual(['/leaderboard', '/login']);
+		expect(element.querySelector('.level')).toBeNull();
+		expect(element.querySelector('.nav__logout')).toBeNull();
 	});
 
 	it('hides the menu on the login page', async () => {

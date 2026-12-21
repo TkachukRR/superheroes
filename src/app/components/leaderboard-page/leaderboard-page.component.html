@@ -1,0 +1,38 @@
+<h2 class="title">Leaderboard</h2>
+@let list = leaders();
+@if (list === undefined) {
+	<div role="status" aria-label="Loading the leaderboard" class="lds-dual-ring loading"></div>
+} @else if (list === null) {
+	<div role="alert" class="note">
+		<p>The server did not answer.</p>
+		<button (click)="load()" type="button" class="btn btn-orange">Try again</button>
+	</div>
+} @else if (list.length) {
+	<table class="leaders">
+		<thead>
+			<tr>
+				<th scope="col">Place</th>
+				<th scope="col">Player</th>
+				<th scope="col">Level</th>
+				<th scope="col">XP</th>
+				<th scope="col">Wins</th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (leader of list; track $index) {
+				<tr>
+					<td>{{ $index + 1 }}</td>
+					<td class="leaders__name">{{ leader.name }}</td>
+					<td>{{ leader.level }}</td>
+					<td>{{ leader.xp }}</td>
+					<td>{{ leader.wins }}</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+} @else {
+	<div class="note">
+		<p>Nobody has fought yet. Be the first!</p>
+	</div>
+}
+<p class="rules">A win gives 30 XP, a draw 15, a loss 10. The shared demo account does not compete.</p>

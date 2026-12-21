@@ -1,49 +1,4 @@
-@if (!showWinner()) {
-	<div>
-		@if (fightersLoaded()) {
-			<div>
-				<div class="battle__fighters fighters">
-					<div class="battle__card-hero fighters__hero">
-						<app-fighter [fighter]="hero()!"></app-fighter>
-					</div>
-					<div class="battle__card-opponent fighters__opponent">
-						<app-fighter [fighter]="opponent()!"></app-fighter>
-					</div>
-					<span class="battle__span">VS</span>
-					<button [disabled]="pendingSpends() > 0" (click)="fight()" type="button" class="btn button__fight">Fight</button>
-				</div>
-				@if (powerups().length) {
-					<div class="powerups">
-						<h4 class="powerups__title">Powerups:</h4>
-						<ul class="powerups__list">
-							@for (powerup of powerups(); track powerup.powerName + powerup.title) {
-								<li class="powerups__item">
-									<h4>{{ powerup.title }}</h4>
-									<div>{{ powerup.powerName }} +{{ powerup.addPowerfull }}</div>
-									<button [disabled]="!powerup.quantity" (click)="addPower(powerup.powerName)" type="button" class="btn">
-										Use
-									</button>
-									<div>Left: {{ powerup.quantity }}</div>
-								</li>
-							}
-						</ul>
-					</div>
-				}
-			</div>
-		} @else if (loadFailed()) {
-			<div role="alert" class="load-error">
-				<p>Could not load the fighters.</p>
-				<button (click)="loadFighters()" type="button" class="btn btn-orange">Try again</button>
-			</div>
-		} @else {
-			<div role="status" aria-label="Loading the fighters" class="lds-dual-ring loading"></div>
-		}
-	</div>
-}
-@if (showTimer()) {
-	<app-timer (timerFinished)="onTimerFinished()"></app-timer>
-}
-@if (showWinner()) {
+@if (result(); as result) {
 	<div class="winner">
 		<h2 class="winner__name">
 			@if (winner(); as winner) {
@@ -55,12 +10,66 @@
 		@if (winner(); as winner) {
 			<img [src]="winner.image.url" alt="{{ winner.name }}" class="winner__avatar" />
 		}
-		@if (gotPowerups().length) {
-			<p class="winner__powerups">New power-ups: {{ gotPowerups().join(', ') }}</p>
-		}
+		<div class="winner__details">
+			<p>{{ result.battle.heroName }} {{ result.heroTotal }} : {{ result.opponentTotal }} {{ result.battle.opponentName }}</p>
+			<p>+{{ result.battle.xp }} XP</p>
+			@if (levelUp()) {
+				<p class="winner__level">Level {{ result.level }} reached!</p>
+			}
+			@if (rewards()) {
+				<p class="winner__powerups">New power-ups: {{ rewards() }}</p>
+			}
+		</div>
 		<div class="winner__actions">
 			<button (click)="fightAgain()" type="button" class="btn btn-orange">Fight again</button>
 			<a routerLink="/user/info/heroes" class="btn btn-orange">My heroes</a>
+			<a routerLink="/leaderboard" class="btn btn-orange">Leaderboard</a>
 		</div>
 	</div>
+} @else if (fightersLoaded()) {
+	<div>
+		<div class="battle__fighters fighters">
+			<div class="battle__card-hero fighters__hero">
+				<app-fighter [fighter]="hero()!"></app-fighter>
+			</div>
+			<div class="battle__card-opponent fighters__opponent">
+				<app-fighter [fighter]="opponent()!"></app-fighter>
+			</div>
+			<span class="battle__span">VS</span>
+			<button [disabled]="fighting()" (click)="fight()" type="button" class="btn button__fight">Fight</button>
+		</div>
+		@if (powerups().length) {
+			<div class="powerups">
+				<h4 class="powerups__title">Powerups:</h4>
+				<ul class="powerups__list">
+					@for (powerup of powerups(); track powerup.powerName) {
+						<li class="powerups__item">
+							<h4>{{ powerup.title }}</h4>
+							<div>{{ powerup.powerName }} +{{ powerup.addPowerfull }}</div>
+							<button
+								[disabled]="powerup.quantity <= 0 || fighting()"
+								(click)="choosePowerup(powerup.powerName)"
+								type="button"
+								class="btn">
+								Use
+							</button>
+							<div>Left: {{ powerup.quantity }}</div>
+						</li>
+					}
+				</ul>
+			</div>
+		}
+	</div>
+} @else if (loadFailed()) {
+	<div role="alert" class="load-error">
+		<p>Could not load the fighters.</p>
+		<button (click)="loadFighters()" type="button" class="btn btn-orange">Try again</button>
+	</div>
+} @else {
+	<div role="status" aria-label="Loading the fighters" class="lds-dual-ring loading"></div>
+}
+@if (showTimer()) {
+	<app-timer (timerFinished)="showTimer.set(false)"></app-timer>
+} @else if (fighting()) {
+	<div role="status" aria-label="Waiting for the result" class="lds-dual-ring loading"></div>
 }

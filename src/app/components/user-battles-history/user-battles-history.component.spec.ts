@@ -19,7 +19,7 @@ describe('UserBattlesHistoryComponent', () => {
 			battles: [
 				makeBattle('1', 'Batman', 'Joker', true, '2024-01-02T10:00:00Z'),
 				makeBattle('1', 'Batman', 'Bane', false, '2024-01-01T10:00:00Z'),
-				makeBattle('2', 'Superman', 'Zod', true, '2024-01-03T10:00:00Z')
+				{ ...makeBattle('2', 'Superman', 'Zod', true, '2024-01-03T10:00:00Z'), opponentId: '731' }
 			]
 		});
 		TestBed.configureTestingModule({ providers: [provideRouter([]), ...api.providers] });
@@ -78,6 +78,20 @@ describe('UserBattlesHistoryComponent', () => {
 
 		(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('tbody .history__col-hero button')!.click();
 		expect(navigate).toHaveBeenLastCalledWith(['/hero-info', '1']);
+	});
+
+	it('opens an opponent by id when the battle has one, and shows a draw', async () => {
+		const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+		(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('tbody .history__col-opponent button')[2].click();
+		expect(navigate).toHaveBeenCalledWith(['/hero-info', '731']);
+
+		TestBed.resetTestingModule();
+		const draw = { ...makeBattle('1', 'Batman', 'Bane', false, '2024-01-01T10:00:00Z'), draw: true };
+		TestBed.configureTestingModule({ providers: [provideRouter([]), ...fakeApi({ battles: [draw] }).providers] });
+		await signIn();
+		fixture = TestBed.createComponent(UserBattlesHistoryComponent);
+		await fixture.whenStable();
+		expect(column(3)).toEqual(['draw']);
 	});
 
 	it('with no battles, shows a link to the battle instead of an empty table', async () => {

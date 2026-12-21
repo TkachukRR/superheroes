@@ -87,7 +87,9 @@
 		max-width: 100%;
 		max-height: 50vh;
 	}
-	&__powerups {
+	&__details {
+		display: grid;
+		gap: 4px;
 		padding: 8px 16px;
 		font-weight: 700;
 		background-color: rgba(255, 255, 255, 0.85);
