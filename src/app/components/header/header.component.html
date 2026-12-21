@@ -3,6 +3,11 @@
 		<a routerLink="/" class="title__link">Super Heroes</a>
 	</h1>
 	@if (!onLoginPage()) {
-		<a routerLink="/battle" class="btn button__battle">Battle</a>
+		<nav aria-label="Main" class="nav">
+			<a routerLink="/user/search" routerLinkActive="active" ariaCurrentWhenActive="page" class="btn nav__link">Find heroes</a>
+			<a [ariaCurrentWhenActive]="true" routerLink="/user/info" routerLinkActive="active" class="btn nav__link">My profile</a>
+			<a routerLink="/battle" routerLinkActive="active" ariaCurrentWhenActive="page" class="btn nav__link nav__battle">Battle</a>
+			<button (click)="logout()" type="button" class="btn nav__link nav__logout">Log out</button>
+		</nav>
 	}
 </div>

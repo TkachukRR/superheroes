@@ -9,13 +9,14 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 ## Features
 
 - **Hero search by name** against the SuperHero API, called through the backend so the token never reaches the browser ([ADR 0009](docs/adr/0009-superhero-api-proxy.md)). Keeps your last 5 searches and has an on-screen letter keyboard.
-- **Hero details page** (`/hero-info/:heroName`) with each hero's power stats.
+- **Hero details page** (`/hero-info/:hero`, by id; a name works too) with each hero's power stats.
+- **One menu on every page:** Find heroes, My profile (heroes, battle history, power-ups), Battle, Log out. The open section is highlighted.
 - **Favourite heroes.** Pick the hero you'll fight with. Favourites, the selected hero, power-ups and battle history are stored by the API in PostgreSQL, so they follow the account to another browser; nothing user-related is kept in `localStorage`.
 - **Battles.** Your hero fights a random opponent (one of the API's IDs 1–731). Each side's power is the sum of its power stats plus a random bonus. A countdown timer runs before the winner is shown.
 - **Power-ups.** A win can earn power-ups such as Mjolnir, Flash boots or Captain America shield. Each one adds +10 to a power stat before a fight.
 - **Battle history.** A table that you can sort by hero, date, opponent or result. A battle stays in the history after its hero is removed from the favourites.
 - **Login and session.** Sign in, create an account or press **Try the demo** (a shared demo account, no password). The API checks the password and returns a JWT that lasts 1 hour; it is kept in `sessionStorage` and sent as `Authorization: Bearer` by an HTTP interceptor. **Log out** revokes the token on the server (except for the shared demo account, whose token is only dropped by the browser and expires within the hour) and opens the login page; a 401 from the API does the same.
-- **Route guards.** `authGuard` protects every page except login, including each child of `/user` (`canActivateChild`). `checkFavouritesGuard` blocks the battle page until a hero is selected. Both wait until the user's data is loaded from the API. Every page is lazy-loaded.
+- **Route guards.** `authGuard` protects every page except login, including each child of `/user` (`canActivateChild`); after sign-in the page the visitor asked for opens. `guestGuard` keeps signed-in users off the login page. `checkFavouritesGuard` blocks the battle page until a hero is selected. Both wait until the user's data is loaded from the API. Every page is lazy-loaded.
 - **Custom email validators** (`supportsDomains`, `maxLengthAfterAt`, `allowedDotsBeforeAt`) in `shared/custom.validators.ts`, from the 2023 version. The login form does not use them (`maxLengthAfterAt(5)` rejects `user@gmail.com`); it checks ordinary email syntax and the API's password length ([ADR 0007](docs/adr/0007-jwt-authentication.md)).
 - **Message window** for success and warning notifications.
 

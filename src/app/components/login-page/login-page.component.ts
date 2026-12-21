@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { AuthService, Me } from '../../shared/services/auth.service';
+import { HOME_URL } from '../../shared/services/login-redirect';
 import { MessageService } from '../../shared/services/message.service';
 
 /** The API's rules (ADR 0007): ordinary email syntax, 8–128 characters of password, a name up to 50. */
@@ -31,6 +32,7 @@ interface Problem {
 export class LoginPageComponent {
 	private readonly auth = inject(AuthService);
 	private readonly router = inject(Router);
+	private readonly route = inject(ActivatedRoute);
 	private readonly message = inject(MessageService);
 
 	public readonly mode = signal<'login' | 'register'>('login');
@@ -95,7 +97,8 @@ export class LoginPageComponent {
 		try {
 			const me = await signIn();
 			this.message.success(`Welcome, ${me.name}`);
-			await this.router.navigate(['/user', 'search']);
+			// Replaces the login page in the history, so Back does not return to it.
+			await this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnUrl') ?? HOME_URL, { replaceUrl: true });
 		} catch (error) {
 			this.showError(error);
 		} finally {

@@ -34,6 +34,7 @@ export class UserBattlesHistoryComponent implements OnInit {
 		this.fights = this.userSession.getBattles().map(battle => ({
 			date: new Date(battle.foughtAt),
 			hero: battle.heroName,
+			heroId: battle.heroId,
 			opponent: battle.opponentName,
 			win: battle.win
 		}));
@@ -67,7 +68,8 @@ export class UserBattlesHistoryComponent implements OnInit {
 		return this.sortedFightsState.isIncrease ? 'ascending' : 'descending';
 	}
 
-	public showHeroInfo(heroName: string) {
-		void this.router.navigate(['/hero-info', heroName.trim().replace(' ', '_')]);
+	/** The hero is opened by id; a battle keeps only the opponent's name. */
+	public showHeroInfo(idOrName: string) {
+		void this.router.navigate(['/hero-info', idOrName]);
 	}
 }

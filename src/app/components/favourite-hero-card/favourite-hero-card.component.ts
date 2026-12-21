@@ -52,7 +52,7 @@ export class FavouriteHeroCardComponent {
 		return this.isSelected;
 	}
 
-	public showHeroInfo(heroName: string) {
-		void this.router.navigate(['/hero-info', heroName.trim().replace(' ', '_')]);
+	public showHeroInfo() {
+		void this.router.navigate(['/hero-info', this.hero().id]);
 	}
 }

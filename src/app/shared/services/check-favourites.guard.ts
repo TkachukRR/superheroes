@@ -12,7 +12,7 @@ export const checkFavouritesGuard: CanActivateFn = async () => {
 	if (session.getSelectedHero()) {
 		return true;
 	}
-	message.warning('Choose hero for battle.');
+	message.warning('Pick a hero first: press "Select" on a card.');
 
 	return router.createUrlTree(['/user', 'search']);
 };
