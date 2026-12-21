@@ -45,9 +45,30 @@ export interface Battle {
 	id: number;
 	heroId: string;
 	heroName: string;
+	/** Null for battles from before the server decided them. */
+	opponentId: string | null;
 	opponentName: string;
 	win: boolean;
+	draw: boolean;
+	xp: number;
 	foughtAt: string;
+}
+
+/** What `POST /api/battles` returns: the opponent the server picked, waiting to be fought. */
+export interface PendingBattle {
+	id: number;
+	opponent: Hero;
+}
+
+/** What `POST /api/battles/{id}/fight` returns; `xp` is the user's new total. */
+export interface FightResult {
+	battle: Battle;
+	heroTotal: number;
+	opponentTotal: number;
+	rewards: { powerName: PowerupsNames; title: PowerupsTitles }[];
+	xp: number;
+	level: number;
+	nextLevelXp: number;
 }
 
 export interface FightHistory {
@@ -55,7 +76,8 @@ export interface FightHistory {
 	heroId: string;
 	date: Date;
 	opponent: string;
-	win: boolean;
+	opponentId: string | null;
+	result: 'win' | 'draw' | 'lost';
 }
 
 export interface AvailablePowerup {

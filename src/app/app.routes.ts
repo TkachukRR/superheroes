@@ -55,5 +55,9 @@ export const routes: Routes = [
 		loadComponent: () => import('./components/battle-page/battle-page.component').then(m => m.BattlePageComponent),
 		canActivate: [authGuard, checkFavouritesGuard]
 	},
+	{
+		path: 'leaderboard',
+		loadComponent: () => import('./components/leaderboard-page/leaderboard-page.component').then(m => m.LeaderboardPageComponent)
+	},
 	{ path: '**', redirectTo: '/user/search' }
 ];

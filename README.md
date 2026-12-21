@@ -10,13 +10,14 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 
 - **Hero search by name** against the SuperHero API, called through the backend so the token never reaches the browser ([ADR 0009](docs/adr/0009-superhero-api-proxy.md)). Keeps your last 5 searches and has an on-screen letter keyboard.
 - **Hero details page** (`/hero-info/:hero`, by id; a name works too) with each hero's power stats.
-- **One menu on every page:** Find heroes, My profile (heroes, battle history, power-ups), Battle, Log out. The open section is highlighted.
+- **One menu on every page:** Find heroes, My profile (heroes, battle history, power-ups), Battle, Leaderboard, Log out. The open section is highlighted.
 - **Favourite heroes.** Pick the hero you'll fight with. Favourites, the selected hero, power-ups and battle history are stored by the API in PostgreSQL, so they follow the account to another browser; nothing user-related is kept in `localStorage`.
-- **Battles.** Your hero fights a random opponent (one of the API's IDs 1–731). Each side's power is the sum of its power stats plus a random bonus. A countdown timer runs before the winner is shown.
-- **Power-ups.** A win can earn power-ups such as Mjolnir, Flash boots or Captain America shield. Each one adds +10 to a power stat before a fight.
+- **Battles.** Your hero fights a random opponent. The server picks the opponent (never a hero with unknown stats), reads both heroes' stats, adds a random 0–100 to each side and stores the result, so a win cannot be faked from the browser. The opponent stays the same after a reload until it is fought. A countdown runs before the result is shown.
+- **XP, levels and a leaderboard.** A win gives 30 XP, a draw 15, a loss 10; the header shows the level. `/leaderboard` is public and shows the top 10 without emails.
+- **Power-ups.** A win earns 0–3 power-ups such as Mjolnir, Flash boots or Captain America shield. Each one adds +10 to a power stat and is spent with the fight.
 - **Battle history.** A table that you can sort by hero, date, opponent or result. A battle stays in the history after its hero is removed from the favourites.
 - **Login and session.** Sign in, create an account or press **Try the demo** (a shared demo account, no password). The API checks the password and returns a JWT that lasts 1 hour; it is kept in `sessionStorage` and sent as `Authorization: Bearer` by an HTTP interceptor. **Log out** revokes the token on the server (except for the shared demo account, whose token is only dropped by the browser and expires within the hour) and opens the login page; a 401 from the API does the same.
-- **Route guards.** `authGuard` protects every page except login, including each child of `/user` (`canActivateChild`); after sign-in the page the visitor asked for opens. `guestGuard` keeps signed-in users off the login page. `checkFavouritesGuard` blocks the battle page until a hero is selected. Both wait until the user's data is loaded from the API. Every page is lazy-loaded.
+- **Route guards.** `authGuard` protects every page except login and the leaderboard, including each child of `/user` (`canActivateChild`); after sign-in the page the visitor asked for opens. `guestGuard` keeps signed-in users off the login page. `checkFavouritesGuard` blocks the battle page until a hero is selected. Both wait until the user's data is loaded from the API. Every page is lazy-loaded.
 - **Custom email validators** (`supportsDomains`, `maxLengthAfterAt`, `allowedDotsBeforeAt`) in `shared/custom.validators.ts`, from the 2023 version. The login form does not use them (`maxLengthAfterAt(5)` rejects `user@gmail.com`); it checks ordinary email syntax and the API's password length ([ADR 0007](docs/adr/0007-jwt-authentication.md)).
 - **Message window** for success and warning notifications.
 
@@ -128,6 +129,7 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 | `/user/info/powerups` | Power-ups |
 | `/hero-info/:hero` | Hero details (id or name) |
 | `/battle` | Battle |
+| `/leaderboard` | Top 10 players (public) |
 
 ## Architecture decisions
 

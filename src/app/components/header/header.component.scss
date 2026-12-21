@@ -1,3 +1,7 @@
+.header {
+	position: relative;
+}
+
 .title {
 	font-size: 42px;
 	text-align: center;
@@ -43,6 +47,25 @@
 	}
 }
 
+.level {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	padding: 6px 12px;
+	font-weight: 700;
+	background-color: #fff;
+	border-radius: 5px;
+}
+
+@media (max-width: 1024px) {
+	.level {
+		position: static;
+		width: max-content;
+		margin: 0 auto;
+		transform: translateY(-4px);
+	}
+}
+
 @keyframes gradient-animation {
 	0% {
 		background-image: linear-gradient(to right, #ffd700, #ffa500);
@@ -61,13 +84,13 @@
 	}
 }
 
-// Four 130px buttons are wider than a phone: share the row instead.
+// Five buttons are wider than a phone: three in a row, then two.
 @media (max-width: 768px) {
 	.nav {
 		gap: 8px;
 
 		&__link {
-			flex: 1 1 0;
+			flex: 1 1 30%;
 			min-width: 0;
 			height: auto;
 			padding: 10px 4px;

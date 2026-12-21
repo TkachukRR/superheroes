@@ -80,31 +80,33 @@ describe('UserSessionService', () => {
 		expect(api.state.selectedHeroId).toBe('1');
 	});
 
-	it('stacks the same power-up, adds a new one and spends them', async () => {
-		await session.addPowerup(mjolnir);
-		await session.addPowerup(mjolnir);
-		await session.addPowerup({ ...mjolnir, title: PowerupsTitles.Speed, powerName: PowerupsNames.Speed });
-		expect(session.getPowerups().map(powerup => [powerup.powerName, powerup.quantity])).toEqual([
-			['power', 2],
-			['speed', 1]
-		]);
-		expect(api.state.powerups).toEqual(session.getPowerups());
+	it('a fight changes the history, the power-ups and the XP as the server says', async () => {
+		api.state.powerups = [{ ...mjolnir, quantity: 2 }];
+		storeToken(3600_000, 'new-sign-in');
+		await session.ensureLoaded();
+		const flash = { powerName: PowerupsNames.Speed, title: PowerupsTitles.Speed };
+		api.next = { outcome: 'win', rewards: [{ powerName: PowerupsNames.Power, title: PowerupsTitles.Power }, flash, flash] };
 
-		await session.usePowerup('power');
-		await session.usePowerup('power');
-		expect(session.getPowerups().map(powerup => powerup.powerName)).toEqual(['speed']);
-		expect(api.state.powerups.map(powerup => powerup.powerName)).toEqual(['speed']);
+		const battle = await session.startBattle();
+		const result = await session.fight(battle.id, '1', { power: 2 });
+
+		expect(result.battle.win).toBe(true);
+		expect(session.getBattles().map(fight => fight.opponentName)).toEqual(['Joker']);
+		expect(session.getPowerups().map(powerup => [powerup.powerName, powerup.quantity])).toEqual([
+			['power', 1],
+			['speed', 2]
+		]);
+		expect(session.progress()).toEqual({ level: 1, xp: 30, nextLevelXp: 100 });
 	});
 
-	it('saves a battle, newest first', async () => {
-		await session.addBattle(makeHero(1, 'Batman'), 'Joker', true);
-		await session.addBattle(makeHero(1, 'Batman'), 'Bane', false);
+	it('a failed fight loads the stored state again', async () => {
+		const battle = await session.startBattle();
+		api.state.xp = 40;
+		api.failNext = true;
 
-		expect(session.getBattles().map(battle => [battle.opponentName, battle.win])).toEqual([
-			['Bane', false],
-			['Joker', true]
-		]);
-		expect(api.state.battles.map(battle => battle.opponentName)).toEqual(['Bane', 'Joker']);
+		await expect(session.fight(battle.id, '1', {})).rejects.toMatchObject({ status: 500 });
+		expect(session.progress()?.xp).toBe(40);
+		expect(session.getBattles()).toEqual([]);
 	});
 
 	it('warns when the data cannot be loaded and tries again next time', async () => {
@@ -162,29 +164,22 @@ describe('UserSessionService', () => {
 	});
 
 	it('reloads after a refused change only once the other pending changes are stored', async () => {
-		const slowReward = new Subject<void>();
-		const slowBattle = new Subject<void>();
-		api.hold = slowReward;
-		const reward = session.addPowerup(mjolnir);
-		api.hold = slowBattle;
-		const battle = session.addBattle(makeHero(1, 'Batman'), 'Joker', true);
+		const slowFirst = new Subject<void>();
+		const slowSecond = new Subject<void>();
+		api.hold = slowFirst;
+		const first = session.addToFavourites(makeHero(2, 'Superman'));
+		api.hold = slowSecond;
+		const second = session.addToFavourites(makeHero(3, 'Hulk'));
 		api.hold = null;
-		// The reward is refused while the battle is still on its way; the battle is stored later.
+		// The first is refused while the second is still on its way; the second is stored later.
 		api.failNext = true;
-		slowReward.next();
+		slowFirst.next();
 		await new Promise(resolve => setTimeout(resolve));
-		slowBattle.next();
+		slowSecond.next();
 
-		expect(await reward).toBe(false);
-		expect(await battle).toBe(true);
-		expect(session.getBattles().map(fight => fight.opponentName)).toEqual(['Joker']);
-		expect(session.getPowerups()).toEqual([]);
-	});
-
-	it('resolves to false when the API refuses a change', async () => {
-		api.failNext = true;
-		expect(await session.usePowerup('power')).toBe(false);
-		expect(await session.addBattle(makeHero(1, 'Batman'), 'Joker', true)).toBe(true);
+		expect(await first).toBe(false);
+		expect(await second).toBe(true);
+		expect(session.getFavourites().map(hero => hero.name)).toEqual(['Batman', 'Hulk']);
 	});
 
 	it('removes the old browser-only user store with its plain-text passwords', () => {

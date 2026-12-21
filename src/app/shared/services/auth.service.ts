@@ -18,6 +18,10 @@ export interface Me {
 	email: string;
 	name: string;
 	selectedHeroId: string | null;
+	xp: number;
+	wins: number;
+	level: number;
+	nextLevelXp: number;
 }
 
 /** sessionStorage key: the token is dropped when the tab closes (ADR 0007). */
