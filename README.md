@@ -106,8 +106,8 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 | `GET /api/me` | JWT | Id, email, name, selected hero, XP, wins, level, XP of the next level |
 | `GET / POST /api/me/favourites`, `DELETE /api/me/favourites/{heroId}` | JWT | Favourite heroes, stored with the hero data from the SuperHero API |
 | `PUT /api/me/selected-hero` | JWT | `{ heroId }`, must be a favourite |
-| `GET / POST /api/me/powerups`, `POST /api/me/powerups/use` | JWT | Power-ups: add one, spend one (only the six power-ups of the game, +10 each) |
-| `GET / POST /api/me/battles` | JWT | Battle history, newest first |
+| `GET /api/me/powerups` | JWT | Power-ups won in battles |
+| `GET /api/me/battles` | JWT | Battle history, newest first |
 | `POST /api/battles` | JWT | `{ id, opponent }`: the waiting battle, or a new one with a random opponent the server picks |
 | `POST /api/battles/{id}/fight` | JWT | `{ heroId, powerups?: { power: 2 } }` → the result, both totals, rewards, XP and level; 409 if the battle is already over |
 | `GET /api/leaderboard` | – | Top 10 by XP: name, level, XP, wins |
@@ -118,7 +118,6 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 - Request bodies over 64 KB get 413. A user keeps at most 50 favourites (hero ids 1–1000, hero JSON ≤16 KB) and the newest 100 battles.
 - `/api/heroes/*` allows 30 requests per minute per client IP, so one visitor cannot use up the server's SuperHero API quota; an upstream error or timeout (15 s) is a 502.
 - Battles are resolved on the server: it reads both heroes' stats itself, rolls the bonuses and stores XP and rewards ([ADR 0010](docs/adr/0010-server-side-battles.md)). `/api/battles` and `/api/leaderboard` together allow 60 requests per minute per client IP.
-- `POST /api/me/battles`, `POST /api/me/powerups` and `POST /api/me/powerups/use` serve the current front end until it switches to `/api/battles`; they never add XP.
 - Passwords are hashed with ASP.NET Core Identity's `PasswordHasher` (PBKDF2). Every token carries the user's token version; logout increments it, so old tokens get 401.
 - Secrets come only from environment variables (`api/.env` locally, git-ignored). The API refuses to start without `ConnectionStrings__Default` and a `Jwt__SigningKey` of at least 32 bytes.
 - Deploy: [`render.yaml`](render.yaml) is a Render Blueprint for a free Docker web service in Frankfurt; the database is Neon Free. The free service sleeps after 15 min without requests; the first request after that took 24–29 s in four measurements, later ones 0.2–1 s ([ADR 0006](docs/adr/0006-free-hosting-render-neon.md#what-cold-start-means-here)). Render asks for `ConnectionStrings__Default` and `SuperHero__Token` when the Blueprint is created and generates `Jwt__SigningKey` itself. Behind Render the client IP for rate limits comes from the `True-Client-IP` header (`Proxy__ClientIpHeader`).

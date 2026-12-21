@@ -19,6 +19,6 @@ Until stage 4 the browser rolled the battle and sent the result, so anyone could
 ## Consequences
 
 - Battles from before stage 4 stay in the history and give no XP: their results came from the browser.
-- The old `POST /api/me/battles`, `POST /api/me/powerups` and `POST /api/me/powerups/use` stay until the front end uses the new endpoints, because the API is deployed first. They never add XP or wins, but until they are removed a client can still give itself power-ups.
+- The old `POST /api/me/battles`, `POST /api/me/powerups` and `POST /api/me/powerups/use` were removed after the front end switched to the new endpoints.
 - Visitors of the shared demo account share one waiting battle: if one fights it first, the other gets 409 and the page starts a new battle.
 - A script can still play many battles, limited to 60 requests a minute per IP. That is acceptable for a demo.

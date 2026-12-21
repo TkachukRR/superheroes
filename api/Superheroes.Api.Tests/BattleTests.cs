@@ -77,12 +77,13 @@ public class BattleTests : IAsyncLifetime
 		return (await response.Content.ReadFromJsonAsync<FightResultDto>())!;
 	}
 
-	private static async Task GivePowerups(HttpClient client, int count)
+	private async Task GivePowerups(HttpClient client, int count)
 	{
-		for (var i = 0; i < count; i++)
-		{
-			await client.PostAsJsonAsync("/api/me/powerups", new { powerName = "power", title = "Mjolnir", addPowerfull = 10 });
-		}
+		var id = (await client.GetFromJsonAsync<MeResponse>("/api/me"))!.Id;
+		using var scope = factory.Services.CreateScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		db.Powerups.Add(new Powerup { UserId = id, PowerName = "power", Title = "Mjolnir", AddPowerfull = 10, Quantity = count });
+		await db.SaveChangesAsync();
 	}
 
 	private static async Task<int> PowerupCount(HttpClient client) =>
@@ -258,15 +259,57 @@ public class BattleTests : IAsyncLifetime
 		Assert.False(result.Battle.Win);
 	}
 
-	[Fact]
-	public async Task A_win_posted_to_the_old_endpoint_changes_no_xp()
+	[Theory]
+	[InlineData("/api/me/battles")]
+	[InlineData("/api/me/powerups")]
+	[InlineData("/api/me/powerups/use")]
+	public async Task The_client_cannot_write_battles_or_powerups_itself(string path)
 	{
 		var client = await factory.CreateSignedInClientAsync();
 
-		await client.PostAsJsonAsync("/api/me/battles", new { heroId = "70", heroName = "Batman", opponentName = "Joker", win = true });
+		var response = await client.PostAsJsonAsync(path, new { heroId = "70", heroName = "Batman", opponentName = "Joker", win = true, powerName = "power", title = "Mjolnir", addPowerfull = 10 });
 
-		var me = await client.GetFromJsonAsync<MeResponse>("/api/me");
-		Assert.Equal((0, 0, 1), (me!.Xp, me.Wins, me.Level));
+		Assert.Contains(response.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+		Assert.Equal(0, (await client.GetFromJsonAsync<MeResponse>("/api/me"))!.Xp);
+		Assert.Equal(0, await PowerupCount(client));
+	}
+
+	[Fact]
+	public async Task Equal_rewards_stack()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+
+		await Play(client, 10, 0, 3, 3, 3, 3);
+
+		Assert.Equal(3, Assert.Single((await client.GetFromJsonAsync<PowerupDto[]>("/api/me/powerups"))!).Quantity);
+	}
+
+	[Fact]
+	public async Task Battles_are_listed_newest_first_only_for_their_user_and_only_the_newest_are_kept()
+	{
+		var client = await factory.CreateSignedInClientAsync();
+		var id = (await client.GetFromJsonAsync<MeResponse>("/api/me"))!.Id;
+		using (var scope = factory.Services.CreateScope())
+		{
+			var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+			db.Battles.AddRange(Enumerable.Range(0, MeEndpoints.MaxBattlesPerUser).Select(i => new Battle
+			{
+				UserId = id,
+				HeroId = "70",
+				HeroName = "Batman",
+				OpponentName = $"Villain {i}",
+				FoughtAt = DateTimeOffset.UtcNow.AddDays(-1).AddSeconds(i)
+			}));
+			await db.SaveChangesAsync();
+		}
+
+		await Play(client, 1, 0);
+
+		var battles = (await client.GetFromJsonAsync<BattleDto[]>("/api/me/battles"))!;
+		Assert.Equal(MeEndpoints.MaxBattlesPerUser, battles.Length);
+		Assert.Equal(["Joker", $"Villain {MeEndpoints.MaxBattlesPerUser - 1}"], battles.Take(2).Select(b => b.OpponentName));
+		Assert.DoesNotContain(battles, b => b.OpponentName == "Villain 0");
+		Assert.Empty((await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<BattleDto[]>("/api/me/battles"))!);
 	}
 
 	[Fact]

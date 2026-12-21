@@ -11,13 +11,10 @@ namespace Superheroes.Api.Me;
 public record MeResponse(int Id, string Email, string Name, string? SelectedHeroId, int Xp, int Wins, int Level, int NextLevelXp);
 public record SelectHeroRequest(string? HeroId);
 public record PowerupDto(string PowerName, string Title, int AddPowerfull, int Quantity);
-public record AddPowerupRequest(string? PowerName, string? Title, int AddPowerfull);
-public record UsePowerupRequest(string? PowerName);
 public record BattleDto(int Id, string HeroId, string HeroName, string? OpponentId, string OpponentName, bool Win, bool Draw, int Xp, DateTimeOffset FoughtAt)
 {
 	public static BattleDto From(Battle b) => new(b.Id, b.HeroId, b.HeroName, b.OpponentId, b.OpponentName, b.Win, b.Draw, b.Xp, b.FoughtAt);
 }
-public record AddBattleRequest(string? HeroId, string? HeroName, string? OpponentName, bool? Win);
 
 /// <summary>The signed-in user's profile, favourite heroes, power-ups and battle history.</summary>
 public static class MeEndpoints
@@ -33,7 +30,7 @@ public static class MeEndpoints
 		["strength"] = "Green lantern's ring"
 	};
 
-	/// <summary>Every power-up adds this much to its stat (the front end's battle reward).</summary>
+	/// <summary>Every power-up adds this much to its stat (a battle reward).</summary>
 	public const int PowerupBonus = 10;
 
 	public const int MaxHeroJsonBytes = 16 * 1024;
@@ -54,10 +51,7 @@ public static class MeEndpoints
 		me.MapDelete("/favourites/{heroId}", RemoveFavourite);
 		me.MapPut("/selected-hero", SelectHero);
 		me.MapGet("/powerups", GetPowerups);
-		me.MapPost("/powerups", AddPowerup);
-		me.MapPost("/powerups/use", UsePowerup);
 		me.MapGet("/battles", GetBattles);
-		me.MapPost("/battles", AddBattle);
 	}
 
 	private static async Task<IResult> GetMe(HttpContext context, AppDbContext db)
@@ -165,27 +159,6 @@ public static class MeEndpoints
 		return Results.Ok(powerups);
 	}
 
-	/// <summary>Adds one power-up. Only for the front end from before stage 4; removed once it uses /api/battles.</summary>
-	private static async Task<IResult> AddPowerup(HttpContext context, AddPowerupRequest request, AppDbContext db)
-	{
-		// Only the six catalog power-ups exist, so a user has at most six rows.
-		var title = (request.Title ?? "").Trim();
-		if (request.PowerName is null
-			|| !PowerupCatalog.TryGetValue(request.PowerName, out var catalogTitle)
-			|| title != catalogTitle
-			|| request.AddPowerfull != PowerupBonus)
-		{
-			return Results.ValidationProblem(new Dictionary<string, string[]>
-			{
-				["powerup"] = [$"Unknown power-up. Use one of: {string.Join("; ", PowerupCatalog.Select(p => $"{p.Key} = {p.Value}"))}, addPowerfull {PowerupBonus}."]
-			});
-		}
-
-		var powerup = await GivePowerup(db, context.User.UserId(), request.PowerName, title);
-
-		return Results.Ok(new PowerupDto(powerup.PowerName, powerup.Title, powerup.AddPowerfull, powerup.Quantity));
-	}
-
 	/// <summary>One atomic upsert, so two rewards at the same moment both count.</summary>
 	internal static async Task<Powerup> GivePowerup(AppDbContext db, int userId, string powerName, string title)
 	{
@@ -202,32 +175,6 @@ public static class MeEndpoints
 		return powerups.Single();
 	}
 
-	/// <summary>Spends one power-up of the given stat; the row disappears at 0.</summary>
-	private static async Task<IResult> UsePowerup(HttpContext context, UsePowerupRequest request, AppDbContext db)
-	{
-		// One atomic decrement that never goes below 0, so the same power-up cannot be spent twice.
-		var userId = context.User.UserId();
-		var powerups = await db.Powerups
-			.FromSql($"""
-				UPDATE powerups SET quantity = quantity - 1
-				WHERE (user_id, power_name, title) = (
-					SELECT user_id, power_name, title FROM powerups
-					WHERE user_id = {userId} AND power_name = {request.PowerName} AND quantity > 0
-					ORDER BY title LIMIT 1 FOR UPDATE)
-				RETURNING *
-				""")
-			.AsNoTracking()
-			.ToListAsync();
-		if (powerups.Count == 0)
-		{
-			return Results.NotFound();
-		}
-		var powerup = powerups.Single();
-		await db.Powerups.Where(p => p.UserId == userId && p.Quantity <= 0).ExecuteDeleteAsync();
-
-		return Results.Ok(new PowerupDto(powerup.PowerName, powerup.Title, powerup.AddPowerfull, powerup.Quantity));
-	}
-
 	private static async Task<IResult> GetBattles(HttpContext context, AppDbContext db)
 	{
 		var userId = context.User.UserId();
@@ -240,37 +187,6 @@ public static class MeEndpoints
 			.ToListAsync();
 
 		return Results.Ok(battles.Select(BattleDto.From));
-	}
-
-	/// <summary>
-	/// Saves a battle result the client decided; it never adds XP or wins. Only for the front end from
-	/// before stage 4; removed once it uses /api/battles.
-	/// </summary>
-	private static async Task<IResult> AddBattle(HttpContext context, AddBattleRequest request, AppDbContext db, TimeProvider time)
-	{
-		var heroId = (request.HeroId ?? "").Trim();
-		var heroName = (request.HeroName ?? "").Trim();
-		var opponentName = (request.OpponentName ?? "").Trim();
-		if (heroId.Length is 0 or > 10 || heroName.Length is 0 or > 100 || opponentName.Length is 0 or > 100 || request.Win is null)
-		{
-			return Results.ValidationProblem(new Dictionary<string, string[]>
-			{
-				["battle"] = ["heroId (1–10), heroName and opponentName (1–100 characters) and win are required."]
-			});
-		}
-
-		var battle = new Battle
-		{
-			UserId = context.User.UserId(),
-			HeroId = heroId,
-			HeroName = heroName,
-			OpponentName = opponentName,
-			Win = request.Win.Value,
-			FoughtAt = time.GetUtcNow()
-		};
-		await SaveBattle(db, battle);
-
-		return Results.Created("/api/me/battles", BattleDto.From(battle));
 	}
 
 	/// <summary>Stores a battle and drops the user's oldest ones over the limit.</summary>
