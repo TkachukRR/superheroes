@@ -3,10 +3,11 @@ import { Router, RouterLink } from '@angular/router';
 import { Hero } from '../../interfaces';
 import { UserSessionService } from '../../services/user-session.service';
 import { NgClass } from '@angular/common';
+import { HeroPhotoDirective } from '../../hero-photo.directive';
 
 @Component({
 	selector: 'app-hero-card',
-	imports: [NgClass, RouterLink],
+	imports: [NgClass, RouterLink, HeroPhotoDirective],
 	templateUrl: './hero-card.component.html',
 	styleUrls: ['./hero-card.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush

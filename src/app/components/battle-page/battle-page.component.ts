@@ -9,6 +9,7 @@ import { MessageService } from '../../shared/services/message.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
 import { FighterComponent } from '../fighter/fighter.component';
 import { TimerComponent } from '../timer/timer.component';
+import { HeroPhotoDirective } from '../../shared/hero-photo.directive';
 
 /** Every power-up adds this much to its stat (the API's PowerupBonus). */
 const POWERUP_BONUS = 10;
@@ -19,7 +20,7 @@ const POWERUP_BONUS = 10;
  */
 @Component({
 	selector: 'app-battle-page',
-	imports: [FighterComponent, TimerComponent, UpperCasePipe, RouterLink],
+	imports: [FighterComponent, TimerComponent, UpperCasePipe, RouterLink, HeroPhotoDirective],
 	templateUrl: './battle-page.component.html',
 	styleUrls: ['./battle-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush

@@ -8,7 +8,7 @@
 			}
 		</h2>
 		@if (winner(); as winner) {
-			<img [src]="winner.image.url" alt="{{ winner.name }}" class="winner__avatar" />
+			<img [src]="winner.image.url" appHeroPhoto alt="{{ winner.name }}" class="winner__avatar" />
 		}
 		<div class="winner__details">
 			<p>{{ result.battle.heroName }} {{ result.heroTotal }} : {{ result.opponentTotal }} {{ result.battle.opponentName }}</p>

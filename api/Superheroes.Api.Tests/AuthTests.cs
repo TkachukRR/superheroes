@@ -138,6 +138,21 @@ public class AuthTests(PostgresFixture postgres) : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task A_restart_resets_the_demo_data_but_keeps_demo_visitors_signed_in()
+	{
+		var client = factory.CreateClient();
+		var token = await (await client.PostAsync("/api/auth/demo", null)).Content.ReadFromJsonAsync<TokenResponse>();
+		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token!.Token);
+		using var scope = factory.Services.CreateScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		await db.Users.Where(u => u.Email == DemoUser.Email).ExecuteUpdateAsync(s => s.SetProperty(u => u.Xp, 30));
+
+		await DemoUser.ResetAsync(db, TimeProvider.System);
+
+		Assert.Equal(0, (await client.GetFromJsonAsync<Me.MeResponse>("/api/me"))!.Xp);
+	}
+
+	[Fact]
 	public async Task Logout_from_the_shared_demo_account_does_not_sign_out_other_visitors()
 	{
 		async Task<HttpClient> DemoClient()
