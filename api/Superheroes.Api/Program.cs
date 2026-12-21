@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Superheroes.Api.Auth;
+using Superheroes.Api.Battles;
 using Superheroes.Api.Data;
 using Superheroes.Api.Heroes;
 using Superheroes.Api.Me;
@@ -26,6 +27,8 @@ if (System.Text.Encoding.UTF8.GetByteCount(jwt.SigningKey) < 32)
 }
 
 builder.Services.AddSingleton(TimeProvider.System);
+// Rolls the battles. A service, so tests can replace it with known numbers.
+builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.Configure<JwtOptions>(config.GetSection("Jwt"));
 builder.Services.Configure<SuperHeroOptions>(config.GetSection("SuperHero"));
@@ -81,6 +84,8 @@ builder.Services.AddAuthorization();
 var authPermitPerMinute = config.GetValue("RateLimit:AuthPermitPerMinute", 5);
 // Hero search and details: caps how fast one client can spend the server's SuperHero API quota.
 var heroesPermitPerMinute = config.GetValue("RateLimit:HeroesPermitPerMinute", 30);
+// Battles and the public leaderboard: enough for a quick player (two requests per battle), not for a script.
+var battlesPermitPerMinute = config.GetValue("RateLimit:BattlesPermitPerMinute", 60);
 builder.Services.AddRateLimiter(options =>
 {
 	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -104,6 +109,10 @@ builder.Services.AddRateLimiter(options =>
 		RateLimitPartition.GetFixedWindowLimiter(
 			context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
 			_ => new FixedWindowRateLimiterOptions { PermitLimit = heroesPermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
+	options.AddPolicy(BattleEndpoints.RateLimitPolicy, context =>
+		RateLimitPartition.GetFixedWindowLimiter(
+			context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+			_ => new FixedWindowRateLimiterOptions { PermitLimit = battlesPermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var allowedOrigins = (config["Cors:AllowedOrigins"] ?? "http://localhost:4200")
@@ -175,6 +184,7 @@ app.MapGet("/health/ready", async (AppDbContext db, CancellationToken ct) =>
 app.MapAuthEndpoints();
 app.MapMeEndpoints();
 app.MapHeroEndpoints();
+app.MapBattleEndpoints();
 
 app.Run();
 

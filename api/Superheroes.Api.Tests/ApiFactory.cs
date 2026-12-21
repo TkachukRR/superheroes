@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,10 +31,11 @@ public class ApiCollection : ICollectionFixture<PostgresFixture>
 }
 
 /// <summary>The API with a real database and a fake SuperHero API.</summary>
-public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000, string clientIpHeader = "", int heroesPermitPerMinute = 1000, long? cacheSizeLimit = null)
+public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000, string clientIpHeader = "", int heroesPermitPerMinute = 1000, int battlesPermitPerMinute = 1000, long? cacheSizeLimit = null)
 	: WebApplicationFactory<Program>
 {
 	public FakeSuperHeroHandler SuperHero { get; } = new();
+	public FakeRandom Random { get; } = new();
 	public LogCollector Logs { get; } = new();
 
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -45,6 +47,7 @@ public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000
 		builder.UseSetting("SuperHero:BaseUrl", "https://superhero.test");
 		builder.UseSetting("RateLimit:AuthPermitPerMinute", authPermitPerMinute.ToString());
 		builder.UseSetting("RateLimit:HeroesPermitPerMinute", heroesPermitPerMinute.ToString());
+		builder.UseSetting("RateLimit:BattlesPermitPerMinute", battlesPermitPerMinute.ToString());
 		builder.UseSetting("SuperHero:Timeout", "00:00:01");
 		builder.UseSetting("Proxy:ClientIpHeader", clientIpHeader);
 		if (cacheSizeLimit is not null)
@@ -54,13 +57,16 @@ public class ApiFactory(PostgresFixture postgres, int authPermitPerMinute = 1000
 		builder.UseSetting("Cors:AllowedOrigins", "https://tkachukrr.github.io");
 		builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddFilter("System.Net.Http.HttpClient", LogLevel.Trace).AddProvider(Logs));
 		builder.ConfigureServices(services =>
-			services.AddHttpClient<SuperHeroClient>().ConfigurePrimaryHttpMessageHandler(() => SuperHero));
+		{
+			services.AddHttpClient<SuperHeroClient>().ConfigurePrimaryHttpMessageHandler(() => SuperHero);
+			services.AddSingleton<Random>(Random);
+		});
 	}
 
-	public async Task<HttpClient> CreateSignedInClientAsync()
+	public async Task<HttpClient> CreateSignedInClientAsync(string? name = null)
 	{
 		var client = CreateClient();
-		var response = await client.PostAsJsonAsync("/api/auth/register", new { email = NewEmail(), password = "password123" });
+		var response = await client.PostAsJsonAsync("/api/auth/register", new { email = NewEmail(), password = "password123", name });
 		Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 		var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
 		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token!.Token);
@@ -79,6 +85,20 @@ public class FakeSuperHeroHandler : HttpMessageHandler
 	public TimeSpan Delay { get; set; } = TimeSpan.Zero;
 	public string? Body { get; set; }
 
+	/// <summary>Heroes by id; any other id answers with Batman without stats.</summary>
+	public Dictionary<string, string> Heroes { get; } = [];
+
+	/// <summary>Adds a hero whose six stats are all <paramref name="stat"/>.</summary>
+	public void AddHero(string id, string name, string stat) =>
+		Heroes[id] = JsonSerializer.Serialize(new
+		{
+			response = "success",
+			id,
+			name,
+			powerstats = new { intelligence = stat, strength = stat, speed = stat, durability = stat, power = stat, combat = stat },
+			image = new { url = $"https://example.com/{id}.jpg" }
+		});
+
 	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
 		await Task.Delay(Delay, cancellationToken);
@@ -91,9 +111,39 @@ public class FakeSuperHeroHandler : HttpMessageHandler
 			? """{"response":"error","error":"character with given name not found"}"""
 			: path.Contains("/search/")
 				? """{"response":"success","results-for":"batman","results":[{"id":"70","name":"Batman"}]}"""
-				: """{"response":"success","id":"70","name":"Batman"}""");
+				: Heroes.GetValueOrDefault(path.Split('/').Last(), """{"response":"success","id":"70","name":"Batman"}"""));
 
 		return new HttpResponseMessage(StatusCode) { Content = new StringContent(body) };
+	}
+}
+
+/// <summary>Returns the queued numbers in order, then the lowest allowed one.</summary>
+public class FakeRandom : Random
+{
+	private readonly Queue<int> next = new();
+
+	public void Enqueue(params int[] numbers)
+	{
+		lock (next)
+		{
+			foreach (var number in numbers)
+			{
+				next.Enqueue(number);
+			}
+		}
+	}
+
+	public override int Next(int maxValue) => Next(0, maxValue);
+
+	public override int Next(int minValue, int maxValue)
+	{
+		lock (next)
+		{
+			var number = next.TryDequeue(out var queued) ? queued : minValue;
+			Assert.InRange(number, minValue, maxValue - 1);
+
+			return number;
+		}
 	}
 }
 

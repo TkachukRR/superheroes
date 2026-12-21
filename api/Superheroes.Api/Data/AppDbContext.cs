@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 	public DbSet<FavouriteHero> FavouriteHeroes => Set<FavouriteHero>();
 	public DbSet<Powerup> Powerups => Set<Powerup>();
 	public DbSet<Battle> Battles => Set<Battle>();
+	public DbSet<PendingBattle> PendingBattles => Set<PendingBattle>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -41,7 +42,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			battle.Property(b => b.HeroId).HasMaxLength(10);
 			battle.Property(b => b.HeroName).HasMaxLength(100);
 			battle.Property(b => b.OpponentName).HasMaxLength(100);
+			battle.Property(b => b.OpponentId).HasMaxLength(10);
 			battle.HasOne<User>().WithMany(u => u.Battles).HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
+		});
+
+		modelBuilder.Entity<PendingBattle>(pending =>
+		{
+			pending.HasIndex(p => p.UserId).IsUnique();
+			pending.Property(p => p.Opponent).HasColumnType("jsonb");
+			pending.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
 		});
 
 		UseSnakeCaseNames(modelBuilder);

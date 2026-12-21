@@ -31,6 +31,10 @@ namespace Superheroes.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Draw")
+                        .HasColumnType("boolean")
+                        .HasColumnName("draw");
+
                     b.Property<DateTimeOffset>("FoughtAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fought_at");
@@ -47,6 +51,11 @@ namespace Superheroes.Api.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("hero_name");
 
+                    b.Property<string>("OpponentId")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("opponent_id");
+
                     b.Property<string>("OpponentName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -60,6 +69,10 @@ namespace Superheroes.Api.Data.Migrations
                     b.Property<bool>("Win")
                         .HasColumnType("boolean")
                         .HasColumnName("win");
+
+                    b.Property<int>("Xp")
+                        .HasColumnType("integer")
+                        .HasColumnName("xp");
 
                     b.HasKey("Id")
                         .HasName("pk_battles");
@@ -94,6 +107,38 @@ namespace Superheroes.Api.Data.Migrations
                         .HasName("pk_favourite_heroes");
 
                     b.ToTable("favourite_heroes");
+                });
+
+            modelBuilder.Entity("Superheroes.Api.Data.PendingBattle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Opponent")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("opponent");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pending_battles");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pending_battles_user_id");
+
+                    b.ToTable("pending_battles");
                 });
 
             modelBuilder.Entity("Superheroes.Api.Data.Powerup", b =>
@@ -165,6 +210,14 @@ namespace Superheroes.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("token_version");
 
+                    b.Property<int>("Wins")
+                        .HasColumnType("integer")
+                        .HasColumnName("wins");
+
+                    b.Property<int>("Xp")
+                        .HasColumnType("integer")
+                        .HasColumnName("xp");
+
                     b.HasKey("Id")
                         .HasName("pk_users");
 
@@ -193,6 +246,16 @@ namespace Superheroes.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_favourite_heroes_users_user_id");
+                });
+
+            modelBuilder.Entity("Superheroes.Api.Data.PendingBattle", b =>
+                {
+                    b.HasOne("Superheroes.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pending_battles_users_user_id");
                 });
 
             modelBuilder.Entity("Superheroes.Api.Data.Powerup", b =>
