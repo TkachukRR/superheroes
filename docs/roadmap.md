@@ -112,10 +112,11 @@ Rules for every stage:
 
 **Claude does**
 
-- Battles are resolved **on the server** (`POST /api/battles` with the chosen hero and power-ups; the server picks the opponent, adds the random bonus, saves the result). Otherwise a leaderboard could be faked from the browser.
+- Battles are resolved **on the server** (`POST /api/battles` returns the opponent the server picked, `POST /api/battles/{id}/fight` takes the chosen hero and power-ups; the server adds the random bonus and saves the result, see [ADR 0010](adr/0010-server-side-battles.md)). Otherwise a leaderboard could be faked from the browser.
 - XP per battle (more for a win), levels from XP, power-up rewards decided by the server.
 - `GET /api/leaderboard` (top 10 by XP; public: display name, level, wins, no emails); a leaderboard page in Angular; level shown in the header.
 - Migration for the new columns; tests for battle rules and XP.
+- Three PRs: the API, the front end, then removal of the old client-side battle endpoints.
 
 **Roman does**
 

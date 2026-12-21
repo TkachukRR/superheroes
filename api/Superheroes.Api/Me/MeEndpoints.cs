@@ -3,16 +3,20 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Superheroes.Api.Auth;
+using Superheroes.Api.Battles;
 using Superheroes.Api.Data;
 
 namespace Superheroes.Api.Me;
 
-public record MeResponse(int Id, string Email, string Name, string? SelectedHeroId);
+public record MeResponse(int Id, string Email, string Name, string? SelectedHeroId, int Xp, int Wins, int Level, int NextLevelXp);
 public record SelectHeroRequest(string? HeroId);
 public record PowerupDto(string PowerName, string Title, int AddPowerfull, int Quantity);
 public record AddPowerupRequest(string? PowerName, string? Title, int AddPowerfull);
 public record UsePowerupRequest(string? PowerName);
-public record BattleDto(int Id, string HeroId, string HeroName, string OpponentName, bool Win, DateTimeOffset FoughtAt);
+public record BattleDto(int Id, string HeroId, string HeroName, string? OpponentId, string OpponentName, bool Win, bool Draw, int Xp, DateTimeOffset FoughtAt)
+{
+	public static BattleDto From(Battle b) => new(b.Id, b.HeroId, b.HeroName, b.OpponentId, b.OpponentName, b.Win, b.Draw, b.Xp, b.FoughtAt);
+}
 public record AddBattleRequest(string? HeroId, string? HeroName, string? OpponentName, bool? Win);
 
 /// <summary>The signed-in user's profile, favourite heroes, power-ups and battle history.</summary>
@@ -59,12 +63,10 @@ public static class MeEndpoints
 	private static async Task<IResult> GetMe(HttpContext context, AppDbContext db)
 	{
 		var userId = context.User.UserId();
-		var me = await db.Users
-			.Where(u => u.Id == userId)
-			.Select(u => new MeResponse(u.Id, u.Email, u.Name, u.SelectedHeroId))
-			.SingleAsync();
+		var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId);
+		var level = BattleRules.LevelFor(user.Xp);
 
-		return Results.Ok(me);
+		return Results.Ok(new MeResponse(user.Id, user.Email, user.Name, user.SelectedHeroId, user.Xp, user.Wins, level, BattleRules.XpToReach(level + 1)));
 	}
 
 	private static async Task<IResult> GetFavourites(HttpContext context, AppDbContext db)
@@ -163,7 +165,7 @@ public static class MeEndpoints
 		return Results.Ok(powerups);
 	}
 
-	/// <summary>Adds one power-up (a battle reward). Stage 4 moves rewards to the server.</summary>
+	/// <summary>Adds one power-up. Only for the front end from before stage 4; removed once it uses /api/battles.</summary>
 	private static async Task<IResult> AddPowerup(HttpContext context, AddPowerupRequest request, AppDbContext db)
 	{
 		// Only the six catalog power-ups exist, so a user has at most six rows.
@@ -179,20 +181,25 @@ public static class MeEndpoints
 			});
 		}
 
-		// One atomic upsert, so two rewards at the same moment both count.
-		var userId = context.User.UserId();
+		var powerup = await GivePowerup(db, context.User.UserId(), request.PowerName, title);
+
+		return Results.Ok(new PowerupDto(powerup.PowerName, powerup.Title, powerup.AddPowerfull, powerup.Quantity));
+	}
+
+	/// <summary>One atomic upsert, so two rewards at the same moment both count.</summary>
+	internal static async Task<Powerup> GivePowerup(AppDbContext db, int userId, string powerName, string title)
+	{
 		var powerups = await db.Powerups
 			.FromSql($"""
 				INSERT INTO powerups (user_id, power_name, title, add_powerfull, quantity)
-				VALUES ({userId}, {request.PowerName}, {title}, {request.AddPowerfull}, 1)
+				VALUES ({userId}, {powerName}, {title}, {PowerupBonus}, 1)
 				ON CONFLICT (user_id, power_name, title) DO UPDATE SET quantity = powerups.quantity + 1
 				RETURNING *
 				""")
 			.AsNoTracking()
 			.ToListAsync();
-		var powerup = powerups.Single();
 
-		return Results.Ok(new PowerupDto(powerup.PowerName, powerup.Title, powerup.AddPowerfull, powerup.Quantity));
+		return powerups.Single();
 	}
 
 	/// <summary>Spends one power-up of the given stat; the row disappears at 0.</summary>
@@ -225,17 +232,20 @@ public static class MeEndpoints
 	{
 		var userId = context.User.UserId();
 		var battles = await db.Battles
+			.AsNoTracking()
 			.Where(b => b.UserId == userId)
 			.OrderByDescending(b => b.FoughtAt)
 			.ThenByDescending(b => b.Id)
 			.Take(MaxBattlesPerUser)
-			.Select(b => new BattleDto(b.Id, b.HeroId, b.HeroName, b.OpponentName, b.Win, b.FoughtAt))
 			.ToListAsync();
 
-		return Results.Ok(battles);
+		return Results.Ok(battles.Select(BattleDto.From));
 	}
 
-	/// <summary>Saves a battle result. The client decides the winner until stage 4 moves battles to the server.</summary>
+	/// <summary>
+	/// Saves a battle result the client decided; it never adds XP or wins. Only for the front end from
+	/// before stage 4; removed once it uses /api/battles.
+	/// </summary>
 	private static async Task<IResult> AddBattle(HttpContext context, AddBattleRequest request, AppDbContext db, TimeProvider time)
 	{
 		var heroId = (request.HeroId ?? "").Trim();
@@ -258,6 +268,14 @@ public static class MeEndpoints
 			Win = request.Win.Value,
 			FoughtAt = time.GetUtcNow()
 		};
+		await SaveBattle(db, battle);
+
+		return Results.Created("/api/me/battles", BattleDto.From(battle));
+	}
+
+	/// <summary>Stores a battle and drops the user's oldest ones over the limit.</summary>
+	internal static async Task SaveBattle(AppDbContext db, Battle battle)
+	{
 		db.Battles.Add(battle);
 		await db.SaveChangesAsync();
 		await db.Battles
@@ -266,9 +284,5 @@ public static class MeEndpoints
 			.ThenByDescending(b => b.Id)
 			.Skip(MaxBattlesPerUser)
 			.ExecuteDeleteAsync();
-
-		return Results.Created(
-			"/api/me/battles",
-			new BattleDto(battle.Id, battle.HeroId, battle.HeroName, battle.OpponentName, battle.Win, battle.FoughtAt));
 	}
 }
