@@ -4,7 +4,7 @@ import { UserSessionService, forgetLegacyUserStore } from './user-session.servic
 import { AuthService } from './auth.service';
 import { MessageService } from './message.service';
 import { AvailablePowerup } from '../interfaces';
-import { PowerupsNames, PowerupsTitles } from '../powersups.enums';
+import { PowerStat, PowerupTitle } from '../powerups.enums';
 import { makeHero } from '../../../testing/heroes';
 import { fakeApi, signIn, storeToken } from '../../../testing/fake-api';
 
@@ -12,8 +12,8 @@ describe('UserSessionService', () => {
 	let session: UserSessionService;
 	let api: ReturnType<typeof fakeApi>;
 	const mjolnir: AvailablePowerup = {
-		title: PowerupsTitles.Power,
-		powerName: PowerupsNames.Power,
+		title: PowerupTitle.Power,
+		powerName: PowerStat.Power,
 		addPowerfull: 10,
 		quantity: 1
 	};
@@ -84,8 +84,8 @@ describe('UserSessionService', () => {
 		api.state.powerups = [{ ...mjolnir, quantity: 2 }];
 		storeToken(3600_000, 'new-sign-in');
 		await session.ensureLoaded();
-		const flash = { powerName: PowerupsNames.Speed, title: PowerupsTitles.Speed };
-		api.next = { outcome: 'win', rewards: [{ powerName: PowerupsNames.Power, title: PowerupsTitles.Power }, flash, flash] };
+		const flash = { powerName: PowerStat.Speed, title: PowerupTitle.Speed };
+		api.next = { outcome: 'win', rewards: [{ powerName: PowerStat.Power, title: PowerupTitle.Power }, flash, flash] };
 
 		const battle = await session.startBattle();
 		const result = await session.fight(battle.id, '1', { power: 2 });

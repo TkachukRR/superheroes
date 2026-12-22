@@ -3,7 +3,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, firstValueFrom, forkJoin, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AvailablePowerup, Battle, FightResult, Hero, PendingBattle } from '../interfaces';
-import { PowerupsNames } from '../powersups.enums';
+import { PowerStat } from '../powerups.enums';
+import { POWERUP_BONUS } from '../power-stats';
 import { AuthService, ME_URL, Me } from './auth.service';
 import { MessageService } from './message.service';
 import { WARM_UP_TIMEOUT_MS } from './api-status.service';
@@ -37,13 +38,14 @@ export class UserSessionService {
 	private readonly battles = signal<Battle[]>([]);
 
 	/** Level and XP for the header; undefined until the user is loaded. */
-	private heldFight: (() => void) | null = null;
-
 	public readonly progress = computed(() => {
 		const me = this.me();
 
 		return me ? { level: me.level, xp: me.xp, nextLevelXp: me.nextLevelXp } : undefined;
 	});
+
+	/** Applies the last fight; set while its result is held back (see `fight`). */
+	private heldFight: (() => void) | null = null;
 
 	/** The token the state was loaded with, so another sign-in loads the new user's data. */
 	private loadedFor: string | null = null;
@@ -130,7 +132,7 @@ export class UserSessionService {
 	public async fight(
 		battleId: number,
 		heroId: string,
-		powerups: Partial<Record<PowerupsNames, number>>,
+		powerups: Partial<Record<PowerStat, number>>,
 		hold = false
 	): Promise<FightResult> {
 		const token = this.loadedFor;
@@ -164,7 +166,7 @@ export class UserSessionService {
 		this.heldFight = null;
 	}
 
-	private applyFight(result: FightResult, spent: Partial<Record<PowerupsNames, number>>): void {
+	private applyFight(result: FightResult, spent: Partial<Record<PowerStat, number>>): void {
 		const { xp, level, nextLevelXp, battle, rewards } = result;
 		this.me.update(me => (me ? { ...me, xp, level, nextLevelXp, wins: me.wins + (battle.win ? 1 : 0) } : me));
 		this.battles.update(battles => [battle, ...battles]);
@@ -175,7 +177,7 @@ export class UserSessionService {
 				if (same) {
 					same.quantity++;
 				} else {
-					left.push({ powerName, title, addPowerfull: 10, quantity: 1 });
+					left.push({ powerName, title, addPowerfull: POWERUP_BONUS, quantity: 1 });
 				}
 			}
 

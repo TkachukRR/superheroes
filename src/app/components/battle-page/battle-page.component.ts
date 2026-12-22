@@ -3,18 +3,15 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { UpperCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FightResult, Hero, HeroPowerStats, PendingBattle } from '../../shared/interfaces';
-import { PowerupsNames } from '../../shared/powersups.enums';
+import { PowerStat } from '../../shared/powerups.enums';
 import { HeroesService } from '../../shared/services/heroes.service';
 import { MessageService } from '../../shared/services/message.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { statValue, statsTotal } from '../../shared/power-stats';
+import { POWERUP_BONUS, statValue, statsTotal } from '../../shared/power-stats';
 import { FighterComponent } from '../fighter/fighter.component';
 import { FightersComparisonComponent } from '../fighters-comparison/fighters-comparison.component';
 import { TimerComponent } from '../timer/timer.component';
 import { HeroPhotoDirective } from '../../shared/hero-photo.directive';
-
-/** Every power-up adds this much to its stat (the API's PowerupBonus). */
-const POWERUP_BONUS = 10;
 
 /**
  * The server picks the opponent and decides the fight (ADR 0010); this page shows both.
@@ -35,7 +32,7 @@ export class BattlePageComponent implements OnInit {
 	private readonly baseHero = signal<Hero | undefined>(undefined);
 	private readonly battle = signal<PendingBattle | undefined>(undefined);
 	/** Power stat → power-ups chosen for this fight. */
-	private readonly chosen = signal<Partial<Record<PowerupsNames, number>>>({});
+	private readonly chosen = signal<Partial<Record<PowerStat, number>>>({});
 	/** Requests in flight, so "Try again" repeats only the one that failed. */
 	private heroLoading = false;
 	private battleLoading = false;
@@ -102,7 +99,7 @@ export class BattlePageComponent implements OnInit {
 		}
 	}
 
-	public choosePowerup(powerName: PowerupsNames): void {
+	public choosePowerup(powerName: PowerStat): void {
 		this.chosen.update(chosen => ({ ...chosen, [powerName]: (chosen[powerName] ?? 0) + 1 }));
 	}
 
@@ -188,9 +185,9 @@ export class BattlePageComponent implements OnInit {
 	}
 }
 
-function addBonuses(stats: HeroPowerStats, chosen: Partial<Record<PowerupsNames, number>>): HeroPowerStats {
+function addBonuses(stats: HeroPowerStats, chosen: Partial<Record<PowerStat, number>>): HeroPowerStats {
 	const result = { ...stats };
-	for (const name of Object.values(PowerupsNames)) {
+	for (const name of Object.values(PowerStat)) {
 		result[name] = String(statValue(stats, name) + (chosen[name] ?? 0) * POWERUP_BONUS);
 	}
 

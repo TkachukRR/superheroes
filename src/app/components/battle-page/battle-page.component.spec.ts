@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { BattlePageComponent } from './battle-page.component';
 import { MessageService } from '../../shared/services/message.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { PowerupsNames, PowerupsTitles } from '../../shared/powersups.enums';
+import { PowerStat, PowerupTitle } from '../../shared/powerups.enums';
 import { AvailablePowerup, Hero } from '../../shared/interfaces';
 import { makeHero } from '../../../testing/heroes';
 import { FakeUserData, fakeApi, settle, signIn } from '../../../testing/fake-api';
@@ -26,8 +26,8 @@ describe('BattlePageComponent', () => {
 	};
 	const button = (selector: string) => element().querySelector<HTMLButtonElement>(selector)!;
 	const mjolnir = (quantity: number): AvailablePowerup => ({
-		title: PowerupsTitles.Power,
-		powerName: PowerupsNames.Power,
+		title: PowerupTitle.Power,
+		powerName: PowerStat.Power,
 		addPowerfull: 10,
 		quantity
 	});
@@ -85,7 +85,7 @@ describe('BattlePageComponent', () => {
 
 	it('a win shows the totals, XP and rewards from the server', async () => {
 		await open();
-		api.next = { outcome: 'win', rewards: [{ powerName: PowerupsNames.Power, title: PowerupsTitles.Power }] };
+		api.next = { outcome: 'win', rewards: [{ powerName: PowerStat.Power, title: PowerupTitle.Power }] };
 		await fight();
 
 		expect(text()).toContain('BATMAN WINS');
@@ -94,7 +94,7 @@ describe('BattlePageComponent', () => {
 		expect(text()).toContain('Batman: 300 stats + luck 10');
 		expect(text()).toContain('Joker: 300 stats + luck 0');
 		expect(text()).toContain('+30 XP');
-		expect(text()).toContain(`New power-ups: ${PowerupsTitles.Power}`);
+		expect(text()).toContain(`New power-ups: ${PowerupTitle.Power}`);
 		expect(text()).not.toContain('reached');
 		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([mjolnir(1)]);
 	});
@@ -197,7 +197,7 @@ describe('BattlePageComponent', () => {
 	it('power-ups spent elsewhere can be chosen again', async () => {
 		await open({ powerups: [mjolnir(1)] });
 		const warning = vi.spyOn(TestBed.inject(MessageService), 'warning');
-		fixture.componentInstance.choosePowerup(PowerupsNames.Power);
+		fixture.componentInstance.choosePowerup(PowerStat.Power);
 		api.state.powerups = [];
 		await fixture.componentInstance.fight();
 		await settle(fixture);

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Hero } from '../../shared/interfaces';
 import { statValue, statsTotal } from '../../shared/power-stats';
-import { PowerupsNames } from '../../shared/powersups.enums';
+import { PowerStat } from '../../shared/powerups.enums';
 
 /** Both fighters' power stats side by side, the higher one highlighted. */
 @Component({
@@ -19,7 +19,7 @@ export class FightersComparisonComponent {
 		const opponent = this.opponent().powerstats;
 
 		return [
-			...Object.values(PowerupsNames).map(name => ({
+			...Object.values(PowerStat).map(name => ({
 				name: String(name),
 				hero: statValue(hero, name),
 				opponent: statValue(opponent, name)

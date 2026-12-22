@@ -38,8 +38,7 @@ export const routes: Routes = [
 					},
 					{
 						path: 'powerups',
-						loadComponent: () =>
-							import('./components/user-powersups/user-powersups.component').then(m => m.UserPowersupsComponent)
+						loadComponent: () => import('./components/user-powerups/user-powerups.component').then(m => m.UserPowerupsComponent)
 					}
 				]
 			}

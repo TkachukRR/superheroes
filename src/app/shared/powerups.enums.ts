@@ -1,4 +1,4 @@
-export enum PowerupsNames {
+export enum PowerStat {
 	Combat = 'combat',
 	Durability = 'durability',
 	Intelligence = 'intelligence',
@@ -7,7 +7,7 @@ export enum PowerupsNames {
 	Strength = 'strength'
 }
 
-export enum PowerupsTitles {
+export enum PowerupTitle {
 	Combat = 'Ironman nano armor',
 	Durability = 'Captain America shield',
 	Intelligence = "Dr. Strange's cloak",
