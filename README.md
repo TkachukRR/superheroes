@@ -2,9 +2,32 @@
 
 ![Preview](.github/preview.png)
 
-A superhero battle game built with Angular 22 (standalone, zoneless, signals). Find heroes through the public [SuperHero API](https://www.superheroapi.com), pick a favourite, fight a random opponent and collect power-ups. Your battle history is saved.
+A superhero battle game: Angular 22 (standalone, zoneless, signals) in front, an ASP.NET Core API with PostgreSQL behind it. Find heroes from the public [SuperHero API](https://www.superheroapi.com), pick a favourite, fight a random opponent, collect power-ups, gain XP and climb the public leaderboard.
 
-**Live demo:** https://tkachukrr.github.io/superheroes/
+**Live demo:** https://tkachukrr.github.io/superheroes/ (press **Try the demo**, no account needed)
+
+> The API runs on a free server that sleeps after 15 minutes without requests. The first visit after that waits about half a minute (24–29 s measured) and the page says so; after that, answers take 0.2–1 s.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>Angular 22 app"]
+    pages["GitHub Pages<br/>static files"]
+    api["Render, Docker<br/>ASP.NET Core API (.NET 10)"]
+    db[("Neon<br/>PostgreSQL")]
+    heroes["SuperHero API"]
+
+    pages -->|"HTML, JS, CSS"| browser
+    browser -->|"JSON over HTTPS, JWT"| api
+    api -->|"accounts, favourites, battles, XP"| db
+    api -->|"hero data, cached for 24 h"| heroes
+```
+
+- **The browser shows, the server decides.** The API picks the opponent, rolls the battle and stores XP and rewards; the browser sends only the hero's id and the chosen power-ups ([ADR 0010](docs/adr/0010-server-side-battles.md)).
+- **Secrets stay on the server.** The SuperHero API token, the JWT key and the database password are environment variables of the API ([ADR 0009](docs/adr/0009-superhero-api-proxy.md)).
+- **Two separate deploys from `master`.** GitHub Actions publishes the front end to Pages. Render builds the API's Docker image after CI passes, only when `api/` changes, and the API applies its database migrations on start.
+- **Free hosting, no payment card** ([ADR 0006](docs/adr/0006-free-hosting-render-neon.md)). The cost is the cold start above; the app wakes the API as soon as it opens ([ADR 0008](docs/adr/0008-cold-start-warm-up.md)).
 
 ## Features
 
@@ -13,7 +36,7 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 - **One menu on every page:** Find heroes, My profile (heroes, battle history, power-ups), Battle, Leaderboard, Log out. The open section is highlighted.
 - **Favourite heroes.** Pick the hero you'll fight with. Favourites, the selected hero, power-ups and battle history are stored by the API in PostgreSQL, so they follow the account to another browser; nothing user-related is kept in `localStorage`.
 - **Battles.** Your hero fights a random opponent. Their stats stand side by side before the fight, and the result shows how much of each total was luck. The server picks the opponent (never a hero with unknown stats), reads both heroes' stats, adds a random 0–100 to each side and stores the result, so a win cannot be faked from the browser. The opponent stays the same after a reload until it is fought. A countdown runs before the result is shown.
-- **XP, levels and a leaderboard.** A win gives 30 XP, a draw 15, a loss 10; the header shows the level. `/leaderboard` is public and shows the top 10 without emails.
+- **XP, levels and a leaderboard.** A win gives 30 XP, a draw 15, a loss 10; the header shows the level. Level 2 starts at 100 XP, level 3 at 300, level 4 at 600. `/leaderboard` is public and shows the top 10 without emails.
 - **Power-ups.** A win earns 0–3 power-ups such as Mjolnir, Flash boots or Captain America shield. Each one adds +10 to a power stat and is spent with the fight.
 - **Battle history.** A table that you can sort by hero, date, opponent or result. A battle stays in the history after its hero is removed from the favourites.
 - **Login and session.** Sign in, create an account or press **Try the demo** (a shared demo account, no password). The API checks the password and returns a JWT that lasts 1 hour; it is kept in `sessionStorage` and sent as `Authorization: Bearer` by an HTTP interceptor. **Log out** revokes the token on the server (except for the shared demo account, whose token is only dropped by the browser and expires within the hour) and opens the login page; a 401 from the API does the same.
@@ -23,7 +46,7 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 
 ## Problems and solutions
 
-The app was written in 2023 for Angular 15. In December 2026 it was updated to Angular 22 one major version at a time, and these problems came up on the way:
+The app was written in 2023 for Angular 15. In December 2026 it was updated to Angular 22 one major version at a time and then got a real backend. These problems came up on the way:
 
 | Problem | Solution |
 |---|---|
@@ -34,7 +57,10 @@ The app was written in 2023 for Angular 15. In December 2026 it was updated to A
 | Lighthouse accessibility 82: the search button had no name, and on phones the User Info / Log out buttons covered the search input; the yellow title had 2:1 contrast on the orange header. | `aria-label`, buttons in the page flow below 768px, darker header (3.4:1). Accessibility 100, pa11y WCAG 2.2 AA passes. |
 | The API token was hard-coded in the source, and later still visible in the public bundle ([ADR 0004](docs/adr/0004-api-token-at-deploy-time.md)). | The front end calls `/api/heroes/*` on the backend, which adds the token from a server environment variable and caches answers; the bundle has no token ([ADR 0009](docs/adr/0009-superhero-api-proxy.md)). The old token is in git history and stays treated as public. |
 | "Auth" was a browser emulation: the login page registered `111/111` and signed in by itself, passwords were plain text in `localStorage`, **Log out** only reset an expiry date and stayed on the page, and the guard on `/user` did not re-run for its child pages. | Sign-in against the API (hashed passwords, JWT in `sessionStorage`, token revoked on logout), a real login/register form and a demo button, logout opens `/login`, and `authGuard` also runs as `canActivateChild` ([ADR 0007](docs/adr/0007-jwt-authentication.md)). |
-| Only 3 spec files, Karma, coverage counted only the files the tests imported. | Vitest, 69 tests, coverage over every file in `src/app` (97.7% statements) with a 90% gate in CI. |
+| The browser rolled the battle and sent the result, so anyone could send a "win" and a leaderboard would mean nothing. | Battles are resolved on the server in one transaction; the endpoints that accepted results and power-ups were removed ([ADR 0010](docs/adr/0010-server-side-battles.md)). |
+| Behind Render's proxy the last `X-Forwarded-For` address belongs to Cloudflare, so the rate limit would have counted Cloudflare's servers instead of visitors. | The API takes the client IP from `True-Client-IP`, set by a config value only on Render ([ADR 0007](docs/adr/0007-jwt-authentication.md)). |
+| The demo account was recreated with a new id on every API start, so demo visitors were signed out when the free server restarted. | The reset clears the data but keeps the id, in one transaction; a test covers it. |
+| Only 3 spec files, Karma, coverage counted only the files the tests imported. | Vitest with coverage over every file in `src/app` and a 90% gate in CI: over 140 front-end tests, plus 85 API tests against a real PostgreSQL. |
 
 ## Tech stack
 
@@ -44,18 +70,35 @@ The app was written in 2023 for Angular 15. In December 2026 it was updated to A
 | [TypeScript](https://www.typescriptlang.org) | 6.0 |
 | [RxJS](https://rxjs.dev) | 7.8 |
 | [Vitest](https://vitest.dev) through `ng test` (jsdom) | 5.1 |
+| [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet) Minimal API, EF Core + Npgsql | .NET 10 |
+| [PostgreSQL](https://www.postgresql.org) | 17 |
+| [xUnit](https://xunit.net) + [Testcontainers](https://testcontainers.com) | v3 |
 | ESLint 10 (`angular-eslint` 22, flat config) + Prettier 3 | |
 | Lighthouse CI + pa11y-ci (WCAG 2.2 AA) | |
 
 ## Getting started
 
-Node version: see `.nvmrc` (24).
+You need Node 24 (see `.nvmrc`), Docker and your own [SuperHero API token](https://www.superheroapi.com).
+
+1. Start the API and PostgreSQL:
+
+   ```bash
+   cp api/.env.example api/.env     # paste your token and a random JWT key
+   openssl rand -base64 48          # prints a random key for Jwt__SigningKey
+   docker compose up --build        # API on http://localhost:8080
+   ```
+
+2. In a second terminal, start the front end:
+
+   ```bash
+   npm ci
+   cp src/environments/environment.example.ts src/environments/environment.ts   # apiBaseUrl = http://localhost:8080
+   npm start                        # then open http://localhost:4200/
+   ```
+
+Other commands:
 
 ```bash
-npm ci
-cp src/environments/environment.example.ts src/environments/environment.ts   # apiBaseUrl = http://localhost:8080
-docker compose up --build        # the API (see "API" below; needs api/.env)
-npm start                        # ng serve, then open http://localhost:4200/
 npm run build                    # production build into dist/browser
 npm test -- --watch=false        # unit tests (Vitest)
 npm test -- --watch=false --coverage
@@ -71,9 +114,9 @@ npm run audit:lighthouse         # Lighthouse CI on the production build
 - **Quality audits** (`quality.yml`): Lighthouse (3 runs; accessibility and best practices at least 0.9) and pa11y (WCAG 2.2 AA with axe and HTML_CodeSniffer) on the production build.
 - Dependabot, monthly and grouped. Kilo and Copilot can audit a PR read-only: `scripts/agents/agent-audit.sh <kilo|copilot> <pr|master>` ([AGENTS.md](AGENTS.md)).
 
-## API (work in progress)
+## API
 
-A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1 is done: an ASP.NET Core API with PostgreSQL that runs locally in Docker. The front end signs in, stores the user's data and searches heroes through it. It also wakes the API when it opens: it calls `/health/ready` without waiting for it and, if the free server is asleep, shows "Waking up the free server, this can take up to a minute" at the bottom of the page ([ADR 0008](docs/adr/0008-cold-start-warm-up.md)). The API address is `apiBaseUrl` in `environment.ts` (`http://localhost:8080` for `docker compose up`); the Pages deploy takes it from the `API_BASE_URL` repository variable.
+The live API is at https://superheroes-api-7j9t.onrender.com; try [`/api/leaderboard`](https://superheroes-api-7j9t.onrender.com/api/leaderboard) or [`/health/ready`](https://superheroes-api-7j9t.onrender.com/health/ready). It was added step by step ([roadmap](docs/roadmap.md)). When the app opens it calls `/health/ready` without waiting for it and, if the free server is asleep, shows "Waking up the free server, this can take up to a minute" at the bottom of the page. The API address is `apiBaseUrl` in `environment.ts`; the Pages deploy takes it from the `API_BASE_URL` repository variable.
 
 | | |
 |---|---|
@@ -83,12 +126,9 @@ A real backend is being added step by step ([roadmap](docs/roadmap.md)). Stage 1
 
 ### Run it locally
 
-You need Docker Desktop and, for the tests, the .NET 10 SDK.
+`docker compose up --build` from [Getting started](#getting-started) runs the API and PostgreSQL, with the data in a volume. The tests need the .NET 10 SDK.
 
 ```bash
-cp api/.env.example api/.env     # then paste your SuperHero API token and a random JWT key
-openssl rand -base64 48          # prints a random key for Jwt__SigningKey
-docker compose up --build        # API on http://localhost:8080, PostgreSQL in a volume
 curl http://localhost:8080/health/ready
 cd api && dotnet test            # integration tests (needs Docker running)
 ```
