@@ -1,63 +1,12 @@
-.favourites {
-	position: relative;
-}
-
-.heroes__list {
-	padding: 10px;
-}
-
-.heroes__item:not(:last-child) {
-	margin-bottom: 8px;
-}
-
-.button__add {
-	position: absolute;
-	right: -60px;
-	bottom: 50px;
-
-	display: inline-block;
-
-	width: 32px;
-	height: 32px;
-
-	border-radius: 50%;
-
-	padding: 0;
-	margin-right: 4px;
-
-	background-color: #ccc;
-
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	&:hover {
-		background-color: gray;
+.heroes {
+	&__list {
+		display: grid;
+		gap: 14px;
 	}
-}
 
-// The button sits outside the list on the right, which is off-screen below ~1100px.
-@media (max-width: 1100px) {
-	.button__add {
-		position: static;
-		margin: 8px auto 0;
-	}
-}
-
-.empty {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 12px;
-	margin: 32px auto;
-	padding: 16px 24px;
-	width: max-content;
-	max-width: 100%;
-	text-align: center;
-	font-weight: 700;
-	background-color: rgba(255, 255, 255, 0.85);
-	border-radius: 5px;
-
-	&__action {
-		width: auto;
+	&__add {
+		display: flex;
+		width: max-content;
+		margin: 20px auto 8px;
 	}
 }

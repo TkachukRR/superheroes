@@ -1,49 +1,62 @@
 @if (sortedFights.length) {
-	<table class="history">
-		<thead>
-			<tr class="history__row-head">
-				<th [attr.aria-sort]="ariaSort(sortProperty.Date)" class="history__col-date">
-					<button (click)="sortBy(sortProperty.Date)" type="button" class="history__sort">
-						Date<span aria-hidden="true">{{ sortArrow(sortProperty.Date) }}</span>
-					</button>
-				</th>
-				<th [attr.aria-sort]="ariaSort(sortProperty.Hero)" class="history__col-hero">
-					<button (click)="sortBy(sortProperty.Hero)" type="button" class="history__sort">
-						Hero<span aria-hidden="true">{{ sortArrow(sortProperty.Hero) }}</span>
-					</button>
-				</th>
-				<th [attr.aria-sort]="ariaSort(sortProperty.Opponent)" class="history__col-opponent">
-					<button (click)="sortBy(sortProperty.Opponent)" type="button" class="history__sort">
-						Opponent<span aria-hidden="true">{{ sortArrow(sortProperty.Opponent) }}</span>
-					</button>
-				</th>
-				<th [attr.aria-sort]="ariaSort(sortProperty.Win)" class="history__col-result">
-					<button (click)="sortBy(sortProperty.Win)" type="button" class="history__sort">
-						Result<span aria-hidden="true">{{ sortArrow(sortProperty.Win) }}</span>
-					</button>
-				</th>
-			</tr>
-		</thead>
-		<tbody>
-			@for (fight of sortedFights; track fight) {
-				<tr class="history__row">
-					<td class="history__col-date">{{ fight.date | date: 'medium' }}</td>
-					<td class="history__col-hero">
-						<button (click)="showHeroInfo(fight.heroId)" type="button" class="history__link">{{ fight.hero }}</button>
-					</td>
-					<td class="history__col-opponent">
-						<button (click)="showHeroInfo(fight.opponentId ?? fight.opponent)" type="button" class="history__link">
-							{{ fight.opponent }}
+	<div class="panel history__box">
+		<table class="history">
+			<thead>
+				<tr class="history__row-head">
+					<th [attr.aria-sort]="ariaSort(sortProperty.Date)" class="history__col-date">
+						<button (click)="sortBy(sortProperty.Date)" type="button" class="history__sort">
+							Date<span aria-hidden="true">{{ sortArrow(sortProperty.Date) }}</span>
 						</button>
-					</td>
-					<td class="history__col-result">{{ fight.result }}</td>
+					</th>
+					<th [attr.aria-sort]="ariaSort(sortProperty.Hero)" class="history__col-hero">
+						<button (click)="sortBy(sortProperty.Hero)" type="button" class="history__sort">
+							Hero<span aria-hidden="true">{{ sortArrow(sortProperty.Hero) }}</span>
+						</button>
+					</th>
+					<th [attr.aria-sort]="ariaSort(sortProperty.Opponent)" class="history__col-opponent">
+						<button (click)="sortBy(sortProperty.Opponent)" type="button" class="history__sort">
+							Opponent<span aria-hidden="true">{{ sortArrow(sortProperty.Opponent) }}</span>
+						</button>
+					</th>
+					<th [attr.aria-sort]="ariaSort(sortProperty.Win)" class="history__col-result">
+						<button (click)="sortBy(sortProperty.Win)" type="button" class="history__sort">
+							Result<span aria-hidden="true">{{ sortArrow(sortProperty.Win) }}</span>
+						</button>
+					</th>
 				</tr>
-			}
-		</tbody>
-	</table>
+			</thead>
+			<tbody>
+				@for (fight of sortedFights; track fight) {
+					<tr class="history__row">
+						<td class="history__col-date">
+							<time [attr.datetime]="fight.date.toISOString()" [title]="fight.date | date: 'medium'"
+								>{{ fight.date | date: 'MMM d' }} <span class="history__time">{{ fight.date | date: 'HH:mm' }}</span></time
+							>
+						</td>
+						<td class="history__col-hero">
+							<button (click)="showHeroInfo(fight.heroId)" type="button" class="history__link">{{ fight.hero }}</button>
+						</td>
+						<td class="history__col-opponent">
+							<button (click)="showHeroInfo(fight.opponentId ?? fight.opponent)" type="button" class="history__link">
+								{{ fight.opponent }}
+							</button>
+						</td>
+						<td class="history__col-result">
+							<span
+								[class.history__result-win]="fight.result === 'win'"
+								[class.history__result-lost]="fight.result === 'lost'"
+								class="history__result"
+								>{{ fight.result }}</span
+							>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
 } @else {
-	<div class="empty">
+	<div class="panel note empty">
 		<p>No battles yet.</p>
-		<a routerLink="/battle" class="btn btn-orange empty__action">Go to battle</a>
+		<a routerLink="/battle" class="btn btn-orange">Go to battle</a>
 	</div>
 }

@@ -1,73 +1,93 @@
-td {
-	text-align: center;
-}
-
-// Buttons inside the cells, so sorting and hero links work from the keyboard too.
-.history__sort,
-.history__link {
-	font: inherit;
-	color: inherit;
-	background: none;
-	border: none;
-	cursor: pointer;
-	padding: 4px;
-}
-
-.history__sort {
-	font-weight: 700;
-}
-
-.history__link {
-	text-decoration: underline;
-}
-
 .history {
-	margin-top: 10px;
-	padding: 10px;
 	width: 100%;
-	background-color: rgba(204, 204, 204, 0.91);
+	border-collapse: collapse;
+
+	&__box {
+		padding: 8px 12px;
+	}
+
+	td,
+	th {
+		padding: 8px 4px;
+		text-align: left;
+	}
+
+	td.history__col-date {
+		white-space: nowrap;
+	}
+
+	th.history__col-result,
+	td.history__col-result {
+		text-align: right;
+	}
+
+	&__time {
+		color: #595959;
+	}
 
 	&__row {
-		background-color: #f6fc9c;
-
-		&-head {
-			background-color: #07bd07;
-		}
+		border-top: 1px solid #ddd;
 	}
 
-	&__col {
-		&-date {
-			width: 20%;
+	// Buttons inside the cells, so sorting and hero links work from the keyboard too.
+	&__sort,
+	&__link {
+		padding: 4px;
+		font: inherit;
+		text-align: left;
+		color: inherit;
+		background: none;
+		border: none;
+		cursor: pointer;
+		overflow-wrap: anywhere;
+	}
+
+	&__sort {
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	&__link {
+		text-decoration: underline;
+	}
+
+	&__result {
+		display: inline-block;
+		min-width: 48px;
+		padding: 3px 8px;
+		font-size: 14px;
+		font-weight: 700;
+		text-align: center;
+		background-color: #e4e4e4;
+		border-radius: 8px;
+
+		&-win {
+			color: #0b4d16;
+			background-color: #c9f2cf;
 		}
-		&-hero {
-			width: 35%;
-			cursor: pointer;
-		}
-		&-opponent {
-			width: 35%;
-			cursor: pointer;
-		}
-		&-result {
-			width: 10%;
+
+		&-lost {
+			color: #7d0815;
+			background-color: #ffd9d9;
 		}
 	}
 }
 
-.empty {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 12px;
-	margin: 32px auto;
-	padding: 16px 24px;
-	width: max-content;
-	max-width: 100%;
-	text-align: center;
-	font-weight: 700;
-	background-color: rgba(255, 255, 255, 0.85);
-	border-radius: 5px;
+@media (max-width: 480px) {
+	.history {
+		font-size: 14px;
 
-	&__action {
-		width: auto;
+		&__time {
+			display: block;
+		}
+
+		&__box {
+			padding: 4px 6px;
+		}
+
+		td,
+		th {
+			padding: 8px 4px 8px 0;
+		}
 	}
 }

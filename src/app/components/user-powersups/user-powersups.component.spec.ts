@@ -26,8 +26,8 @@ describe('UserPowersupsComponent', () => {
 		await fixture.whenStable();
 		const text = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ');
 
-		expect(text).toContain('Title: Mjolnir');
-		expect(text).toContain('Add to power +10');
+		expect(text).toContain('Mjolnir');
+		expect(text).toContain('+10 power');
 		expect(text).toContain('Uses left: 2');
 	});
 });

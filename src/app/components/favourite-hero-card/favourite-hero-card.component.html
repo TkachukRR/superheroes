@@ -1,29 +1,46 @@
 @if (checkIsFavourite()) {
-	<div [ngClass]="{ orange: checkIsSelected() }" class="card">
-		<div class="card__image">
-			<img [src]="hero().image.url" appHeroPhoto alt="{{ hero().name }} avatar" class="hero__avatar" />
-		</div>
+	<div [class.card-selected]="checkIsSelected()" class="panel card">
+		<img [src]="hero().image.url" appHeroPhoto alt="{{ hero().name }} avatar" class="card__avatar" />
 		<div class="card__info">
-			<h3 class="card__title hero__name">{{ hero().name }}</h3>
-			<div class="hero__stats">
-				<div>fights: {{ fightsQuantity() }}</div>
-				<div>wins: {{ winsQuantity() }}</div>
-				<div>defeats: {{ defeatsQuantity() }}</div>
-			</div>
+			<h3 class="card__title">{{ hero().name }}</h3>
+			@if (isSelected) {
+				<p class="card__badge">Your fighter</p>
+			}
+			<ul class="card__stats">
+				<li>
+					<strong>{{ fightsQuantity() }}</strong> {{ fightsQuantity() === 1 ? 'fight' : 'fights' }}
+				</li>
+				<li>
+					<strong>{{ winsQuantity() }}</strong> {{ winsQuantity() === 1 ? 'win' : 'wins' }}
+				</li>
+				<li>
+					<strong>{{ defeatsQuantity() }}</strong> {{ defeatsQuantity() === 1 ? 'defeat' : 'defeats' }}
+				</li>
+			</ul>
 		</div>
 		<div class="hero__buttons">
-			<div>
-				<button
-					[disabled]="checkIsSelected()"
-					[ngClass]="{ yellow: checkIsSelected() }"
-					(click)="addToSelected()"
-					type="button"
-					class="btn hero__buttons-select">
-					{{ !isSelected ? 'Select' : 'Selected' }}
-				</button>
-				<button (click)="removeFromFavourites(hero().id)" type="button" class="btn hero__buttons-favourites red">Remove</button>
-			</div>
-			<button (click)="showHeroInfo()" type="button" class="btn hero__buttons-more green">Show more</button>
+			<button
+				[disabled]="isSelected"
+				[attr.aria-label]="(isSelected ? 'Selected for battle: ' : 'Select for battle: ') + hero().name"
+				(click)="addToSelected()"
+				type="button"
+				class="btn btn-orange hero__buttons-select">
+				{{ !isSelected ? 'Select' : 'Selected' }}
+			</button>
+			<button
+				[attr.aria-label]="'Details: ' + hero().name"
+				(click)="showHeroInfo()"
+				type="button"
+				class="btn btn-secondary hero__buttons-more">
+				Details
+			</button>
+			<button
+				[attr.aria-label]="'Remove from favourites: ' + hero().name"
+				(click)="removeFromFavourites(hero().id)"
+				type="button"
+				class="btn btn-danger hero__buttons-favourites">
+				Remove
+			</button>
 		</div>
 	</div>
 }

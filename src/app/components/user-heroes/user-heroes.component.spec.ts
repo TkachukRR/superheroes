@@ -25,7 +25,14 @@ describe('UserHeroesComponent', () => {
 		const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('app-favourite-hero-card');
 
 		expect(cards.length).toBe(2);
-		expect(cards[0].textContent?.replace(/\s+/g, ' ')).toContain('fights: 2wins: 1defeats: 1');
+		expect([...cards[0].querySelectorAll('.card__stats li')].map(item => item.textContent?.trim())).toEqual([
+			'2 fights',
+			'1 win',
+			'1 defeat'
+		]);
+		expect(cards[0].querySelector('.card__badge')?.textContent).toBe('Your fighter');
+		expect(cards[1].querySelector('.card__badge')).toBeNull();
+		expect((fixture.nativeElement as HTMLElement).querySelector('.heroes__add')?.getAttribute('href')).toBe('/user/search');
 		expect(cards[0].querySelector('.hero__buttons-select')?.textContent?.trim()).toBe('Selected');
 	});
 

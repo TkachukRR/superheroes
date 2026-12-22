@@ -1,69 +1,74 @@
 .card {
-	padding: 10px;
-	border: 1px solid #fff300;
-	display: flex;
-	justify-content: space-between;
+	display: grid;
+	grid-template-columns: 84px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 16px;
+	padding: 12px;
 
-	&__title {
-		text-align: center;
-		margin-bottom: 12px;
-	}
-	&__info {
-		flex-grow: 1;
-	}
-}
-
-.hero {
-	&__name {
-		text-transform: uppercase;
-	}
-
-	&__stats {
-		flex-basis: 50%;
-
-		display: flex;
-		justify-content: space-around;
+	&-selected {
+		border-color: #d9580a;
+		box-shadow: 4px 4px 0 #d9580a;
 	}
 
 	&__avatar {
-		max-height: 100px;
+		display: block;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
+		object-position: top;
+		border-radius: var(--radius-s);
 	}
 
-	&__buttons {
+	&__info {
+		display: grid;
+		gap: 8px;
+		justify-items: start;
+	}
+
+	&__title {
+		overflow-wrap: anywhere;
+	}
+
+	&__badge {
+		padding: 3px 8px;
+		font-size: 13px;
+		font-weight: 700;
+		background-color: var(--yellow);
+		border: var(--outline);
+		border-radius: var(--radius-s);
+	}
+
+	&__stats {
 		display: flex;
-		flex-direction: column;
-		gap: 12px;
-
-		&-select {
-			max-width: 100px;
-			padding: 10px;
-			background-color: #fd7c1a;
-			margin-right: 12px;
-		}
-		&-favourites {
-			max-width: 100px;
-			padding: 10px;
-			background-color: #07bd07;
-		}
-
-		&-more {
-			width: 100%;
-		}
+		flex-wrap: wrap;
+		gap: 4px 16px;
 	}
 }
 
-.red {
-	background-color: red;
+.hero__buttons {
+	display: flex;
+	gap: 10px;
+
+	.btn {
+		width: 104px;
+		padding: 0 8px;
+	}
 }
 
-.orange {
-	background-color: #fd7c1a;
-}
+// The buttons take their own row under the photo and the name.
+@media (max-width: 768px) {
+	.card {
+		grid-template-columns: 72px minmax(0, 1fr);
+		gap: 12px;
+	}
 
-.yellow {
-	background-color: #fff300;
-}
+	.hero__buttons {
+		grid-column: 1 / -1;
+		gap: 8px;
 
-.green {
-	background-color: rgba(36, 255, 36, 0.53);
+		.btn {
+			flex: 1 1 0;
+			width: auto;
+			min-width: 0;
+		}
+	}
 }
