@@ -1,7 +1,7 @@
 <ul class="keyboard">
-	@for (key of keys; track key) {
+	@for (letter of letters; track letter) {
 		<li class="keyboard__item">
-			<button (click)="searchHeroByFirstLetter(key)" type="button" class="btn btn-secondary keyboard__button">{{ key }}</button>
+			<button (click)="letterChosen.emit(letter)" type="button" class="btn btn-secondary keyboard__button">{{ letter }}</button>
 		</li>
 	}
 </ul>

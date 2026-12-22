@@ -3,18 +3,18 @@
 		<label for="searchInput" class="search__label">Let's find your hero!</label>
 		<div class="search__row">
 			<button
-				[attr.aria-expanded]="keyboardVisible"
-				[attr.aria-label]="'Search by first letter: ' + _keyboardButtonValue"
-				(click)="toggleShowKeyboard()"
+				[attr.aria-expanded]="keyboardVisible()"
+				[attr.aria-label]="'Search by first letter: ' + letter()"
+				(click)="toggleKeyboard()"
 				type="button"
 				title="Search by first letter"
 				class="btn btn-secondary search__keyboard">
-				{{ _keyboardButtonValue }}
+				{{ letter() }}
 			</button>
 
-			<form [formGroup]="searchForm" (ngSubmit)="searchHero()" class="search__form">
+			<form [formGroup]="searchForm" (ngSubmit)="searchByName()" class="search__form">
 				<input
-					[ngClass]="{ 'search__form-invalid': searchForm.get('searchInput')?.errors?.['pattern'] }"
+					[class.search__form-invalid]="searchForm.controls.searchInput.hasError('pattern')"
 					[maxLength]="maxSearchLength"
 					id="searchInput"
 					type="text"
@@ -48,38 +48,42 @@
 			</form>
 		</div>
 		<div class="search__validation">
-			@if (searchForm.get('searchInput')?.errors?.['pattern']) {
+			@if (searchForm.controls.searchInput.hasError('pattern')) {
 				<p>Use letters, digits, spaces and hyphens.</p>
 			}
 		</div>
 
 		<ul class="search__recent">
-			@for (recentSearch of heroesService.getRecentSearches(); track recentSearch) {
+			@for (recentSearch of recentSearches(); track recentSearch) {
 				<li>
-					<button (click)="onRecentSearch(recentSearch)" type="button" class="btn btn-secondary">{{ recentSearch }}</button>
+					<button (click)="repeatSearch(recentSearch)" type="button" class="btn btn-secondary">{{ recentSearch }}</button>
 				</li>
 			}
 		</ul>
-		@if (keyboardVisible) {
-			<app-keyboard (displayKeyValue)="setKeyboardButtonName($event)"></app-keyboard>
+		@if (keyboardVisible()) {
+			<app-keyboard (letterChosen)="searchByLetter($event)"></app-keyboard>
 		}
 	</div>
 	<div class="heroes">
-		@if (heroesService.isSuccessfulSearch() && !heroesService.loading()) {
-			<app-heroes-page class="heroes__board"></app-heroes-page>
-		} @else {
-			@if (!heroesService.isSuccessfulSearch() && !heroesService.loading()) {
-				<div class="panel note heroes__waiting">
-					@if (heroesService.searchFailed()) {
-						<p>The server did not answer.</p>
-						<button (click)="retrySearch()" type="button" class="btn btn-orange heroes__retry">Try again</button>
-					} @else {
-						<p>No results.</p>
-						<p>Try another name.</p>
-					}
-				</div>
-			} @else {
+		@let state = search();
+		@switch (state.status) {
+			@case ('found') {
+				<app-heroes-list [heroes]="state.heroes" class="heroes__board"></app-heroes-list>
+			}
+			@case ('loading') {
 				<div class="lds-dual-ring heroes__loading"></div>
+			}
+			@case ('failed') {
+				<div class="panel note heroes__waiting">
+					<p>The server did not answer.</p>
+					<button (click)="retrySearch()" type="button" class="btn btn-orange heroes__retry">Try again</button>
+				</div>
+			}
+			@case ('not-found') {
+				<div class="panel note heroes__waiting">
+					<p>No results.</p>
+					<p>Try another name.</p>
+				</div>
 			}
 		}
 	</div>

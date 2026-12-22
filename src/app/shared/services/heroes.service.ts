@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { Hero } from '../interfaces';
 import { environment } from '../../../environments/environment';
 
@@ -25,104 +26,104 @@ export function isNotFound(response: HeroesErrorResponse): boolean {
 	return /not found|invalid id/i.test(response.error ?? '');
 }
 
+/** What the search page shows. `failed` means no answer from the server, which is not the same as `not-found`. */
+export type SearchState =
+	{ status: 'idle' | 'loading' | 'not-found' | 'failed' } | { status: 'found'; heroes: Hero[]; resultsFor: string };
+
+/** A search by name, or by the first letter from the on-screen keyboard. */
+interface SearchQuery {
+	text: string;
+	byLetter: boolean;
+}
+
+const MAX_RECENT_SEARCHES = 5;
+
 @Injectable({ providedIn: 'root' })
 export class HeroesService {
 	private readonly http = inject(HttpClient);
 
-	// Signals, so OnPush/zoneless views update when an HTTP response arrives.
-	public readonly heroes = signal<Hero[]>([]);
-	public readonly isSuccessfulSearch = signal(false);
-	public readonly loading = signal(false);
-	/** True when the last search got no answer from the server (not the same as "nothing found"). */
-	public readonly searchFailed = signal(false);
-	/** The last request, from the form or the on-screen keyboard, so "Try again" repeats exactly it. */
-	private lastSearch: { name: string; onlyStartingWith?: string } = { name: '' };
-	/** Numbers the searches; the answer to one replaced by a newer search is ignored. */
-	private searchRequest = 0;
-	public readonly recentSearches = signal<string[]>([]);
+	private readonly searchState = signal<SearchState>({ status: 'idle' });
+	public readonly search = this.searchState.asReadonly();
+	private readonly recent = signal<string[]>([]);
+	/** The last names that were found, the newest at the end. */
+	public readonly recentSearches = this.recent.asReadonly();
 
-	public getByName(name: string) {
+	/** The last query: "Try again" repeats it, and answers to earlier ones are ignored. */
+	private lastQuery: SearchQuery = { text: '', byLetter: false };
+
+	public getByName(name: string): Observable<HeroesSuccessResponse | HeroesErrorResponse> {
 		return this.http.get<HeroesSuccessResponse | HeroesErrorResponse>(`${API_URL}/search/${encodeURIComponent(name)}`);
 	}
 
-	public getById(id: number) {
+	public getById(id: number): Observable<Hero | HeroesErrorResponse> {
 		return this.http.get<Hero | HeroesErrorResponse>(`${API_URL}/${id}`);
 	}
 
 	/**
-	 * Searches heroes by name and stores the result.
-	 * `onlyStartingWith` keeps heroes whose name starts with the given letter (on-screen keyboard).
-	 * Resolves to `false` when nothing was found or the request failed (`searchFailed` tells which);
-	 * a search replaced by a newer one resolves to `true` and changes nothing.
+	 * Resolves to `false` when nothing was found or the request failed; `search` tells which.
+	 * A search replaced by a newer one resolves to `true` and changes nothing.
 	 */
-	public search(name: string, onlyStartingWith?: string): Promise<boolean> {
-		const request = ++this.searchRequest;
-		this.lastSearch = { name, onlyStartingWith };
-		this.loading.set(true);
-		this.searchFailed.set(false);
+	public searchByName(name: string): Promise<boolean> {
+		return this.run({ text: name, byLetter: false });
+	}
 
-		return new Promise(resolve => {
-			this.getByName(name).subscribe({
-				next: response => {
-					if (request !== this.searchRequest) {
-						resolve(true);
-
-						return;
-					}
-					this.loading.set(false);
-					if (response.response === 'success') {
-						const heroes = onlyStartingWith
-							? response.results.filter(hero => hero.name.startsWith(onlyStartingWith))
-							: response.results;
-						this.heroes.set(heroes);
-						this.isSuccessfulSearch.set(true);
-						if (!onlyStartingWith) {
-							this.addRecentSearch(response['results-for']);
-						}
-						resolve(true);
-
-						return;
-					}
-					this.heroes.set([]);
-					this.isSuccessfulSearch.set(false);
-					this.searchFailed.set(!isNotFound(response));
-					resolve(false);
-				},
-				error: () => {
-					if (request !== this.searchRequest) {
-						resolve(true);
-
-						return;
-					}
-					this.loading.set(false);
-					this.searchFailed.set(true);
-					this.heroes.set([]);
-					this.isSuccessfulSearch.set(false);
-					resolve(false);
-				}
-			});
-		});
+	/** Finds the heroes whose name starts with the letter. Resolves like `searchByName`. */
+	public searchByLetter(letter: string): Promise<boolean> {
+		return this.run({ text: letter, byLetter: true });
 	}
 
 	public retryLastSearch(): Promise<boolean> {
-		return this.search(this.lastSearch.name, this.lastSearch.onlyStartingWith);
+		return this.run({ ...this.lastQuery });
 	}
 
 	/** The warning to show after a search that resolved to `false`. */
-	public searchWarning(name: string = this.lastSearch.name): string {
-		return this.searchFailed() ? 'The server did not answer. Try again in a minute.' : `No hero name contains "${name}".`;
+	public searchWarning(): string {
+		return this.search().status === 'failed'
+			? 'The server did not answer. Try again in a minute.'
+			: `No hero name contains "${this.lastQuery.text}".`;
 	}
 
-	/** The name searched last; empty after an on-screen keyboard search, which is by letter. */
+	/** The name searched last; empty after a search by letter. */
 	public lastSearchName(): string {
-		return this.lastSearch.onlyStartingWith ? '' : this.lastSearch.name;
+		return this.lastQuery.byLetter ? '' : this.lastQuery.text;
 	}
 
-	public getRecentSearches(): string[] {
-		return this.recentSearches();
+	private run(query: SearchQuery): Promise<boolean> {
+		this.lastQuery = query;
+		this.searchState.set({ status: 'loading' });
+
+		return firstValueFrom(
+			this.getByName(query.text).pipe(
+				map(response => toSearchState(response, query)),
+				catchError(() => of<SearchState>({ status: 'failed' })),
+				map(state => {
+					if (query !== this.lastQuery) {
+						return true;
+					}
+					this.searchState.set(state);
+					if (state.status !== 'found') {
+						return false;
+					}
+					if (!query.byLetter) {
+						this.remember(state.resultsFor);
+					}
+
+					return true;
+				})
+			)
+		);
 	}
 
-	public addRecentSearch(recentSearch: string): void {
-		this.recentSearches.update(searches => [...searches.filter(search => search !== recentSearch), recentSearch].slice(-5));
+	private remember(name: string): void {
+		this.recent.update(names => [...names.filter(other => other !== name), name].slice(-MAX_RECENT_SEARCHES));
 	}
+}
+
+function toSearchState(response: HeroesSuccessResponse | HeroesErrorResponse, { text, byLetter }: SearchQuery): SearchState {
+	if (response.response !== 'success') {
+		return { status: isNotFound(response) ? 'not-found' : 'failed' };
+	}
+	const heroes = byLetter ? response.results.filter(hero => hero.name.startsWith(text)) : response.results;
+
+	return { status: 'found', heroes, resultsFor: response['results-for'] };
 }
