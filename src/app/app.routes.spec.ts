@@ -102,7 +102,9 @@ describe('AppComponent', () => {
 			'/battle',
 			'/leaderboard'
 		]);
-		expect(element.querySelector('.level')?.textContent).toBe('Level 2 · 120 / 300 XP');
+		expect(element.querySelector('.level')?.textContent?.trim()).toBe('Level 2 · 120 / 300 XP');
+		// Level 2 runs from 100 to 300 XP, so 120 XP is a tenth of it.
+		expect(element.querySelector<HTMLElement>('.level__fill')?.style.width).toBe('10%');
 		expect(element.querySelector('app-main-layout router-outlet')).not.toBeNull();
 		expect(element.querySelector('app-message-window')).not.toBeNull();
 	});
