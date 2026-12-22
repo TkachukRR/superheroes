@@ -7,7 +7,9 @@ import { PowerupsNames } from '../../shared/powersups.enums';
 import { HeroesService } from '../../shared/services/heroes.service';
 import { MessageService } from '../../shared/services/message.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
+import { statValue, statsTotal } from '../../shared/power-stats';
 import { FighterComponent } from '../fighter/fighter.component';
+import { FightersComparisonComponent } from '../fighters-comparison/fighters-comparison.component';
 import { TimerComponent } from '../timer/timer.component';
 import { HeroPhotoDirective } from '../../shared/hero-photo.directive';
 
@@ -20,7 +22,7 @@ const POWERUP_BONUS = 10;
  */
 @Component({
 	selector: 'app-battle-page',
-	imports: [FighterComponent, TimerComponent, UpperCasePipe, RouterLink, HeroPhotoDirective],
+	imports: [FighterComponent, FightersComparisonComponent, TimerComponent, UpperCasePipe, RouterLink, HeroPhotoDirective],
 	templateUrl: './battle-page.component.html',
 	styleUrls: ['./battle-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -46,6 +48,9 @@ export class BattlePageComponent implements OnInit {
 	});
 	public readonly opponent = computed(() => this.battle()?.opponent);
 	public readonly fightersLoaded = computed(() => !!this.hero() && !!this.opponent());
+	/** The sums of the stats; the server adds a random 0–100 to each (ADR 0010). */
+	public readonly heroTotal = computed(() => statsTotal(this.hero()?.powerstats));
+	public readonly opponentTotal = computed(() => statsTotal(this.opponent()?.powerstats));
 	/** True when a fighter could not be loaded; the page offers to try again instead of spinning forever. */
 	public readonly loadFailed = signal(false);
 	/** The user's power-ups without the ones already chosen for this fight. */
@@ -170,11 +175,10 @@ export class BattlePageComponent implements OnInit {
 	}
 }
 
-/** The SuperHero API sends "null" for a stat it does not know; it counts as 0, as on the server. */
 function addBonuses(stats: HeroPowerStats, chosen: Partial<Record<PowerupsNames, number>>): HeroPowerStats {
 	const result = { ...stats };
 	for (const name of Object.values(PowerupsNames)) {
-		result[name] = String((Number(stats[name]) || 0) + (chosen[name] ?? 0) * POWERUP_BONUS);
+		result[name] = String(statValue(stats, name) + (chosen[name] ?? 0) * POWERUP_BONUS);
 	}
 
 	return result;

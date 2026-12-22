@@ -16,6 +16,14 @@ describe('BattlePageComponent', () => {
 	let api: ReturnType<typeof fakeApi>;
 	const element = () => fixture.nativeElement as HTMLElement;
 	const text = () => element().textContent?.replace(/\s+/g, ' ') ?? '';
+	/** The hero's and the opponent's number in a row of the comparison. */
+	const row = (name: string) => {
+		const found = [...element().querySelectorAll('.compare tbody tr')].find(
+			item => item.querySelector('th')?.textContent?.trim() === name
+		);
+
+		return [...(found?.querySelectorAll('td') ?? [])].map(cell => cell.textContent?.trim());
+	};
 	const button = (selector: string) => element().querySelector<HTMLButtonElement>(selector)!;
 	const mjolnir = (quantity: number): AvailablePowerup => ({
 		title: PowerupsTitles.Power,
@@ -70,8 +78,9 @@ describe('BattlePageComponent', () => {
 		hero.powerstats.combat = 'null';
 		await open({}, hero);
 
-		expect(text()).toContain('combat: 0');
-		expect(text()).toContain('total: 250');
+		expect(row('combat')).toEqual(['0', '50']);
+		expect(row('total')).toEqual(['250', '300']);
+		expect(element().querySelectorAll('.compare tbody .compare__better').length).toBe(2);
 	});
 
 	it('a win shows the totals, XP and rewards from the server', async () => {
@@ -81,6 +90,9 @@ describe('BattlePageComponent', () => {
 
 		expect(text()).toContain('BATMAN WINS');
 		expect(text()).toContain('Batman 310 : 300 Joker');
+		// The stats are 300 each; the rest is the server's random bonus.
+		expect(text()).toContain('Batman: 300 stats + luck 10');
+		expect(text()).toContain('Joker: 300 stats + luck 0');
 		expect(text()).toContain('+30 XP');
 		expect(text()).toContain(`New power-ups: ${PowerupsTitles.Power}`);
 		expect(text()).not.toContain('reached');
@@ -124,7 +136,7 @@ describe('BattlePageComponent', () => {
 		button('.powerups__item button').click();
 		await settle(fixture);
 
-		expect(text()).toContain('power: 60');
+		expect(row('power')).toEqual(['60', '50']);
 		expect(text()).toContain('Left: 1');
 		expect(api.state.powerups).toEqual([mjolnir(2)]);
 
@@ -173,7 +185,7 @@ describe('BattlePageComponent', () => {
 		await settle(fixture);
 
 		expect(warning).toHaveBeenCalledWith('These power-ups are already spent. Choose again.');
-		expect(text()).toContain('power: 50');
+		expect(row('power')).toEqual(['50', '50']);
 		expect(element().querySelector('.powerups')).toBeNull();
 	});
 

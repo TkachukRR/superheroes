@@ -1,0 +1,22 @@
+<table class="compare">
+	<caption class="compare__caption">
+		Power stats of both fighters
+	</caption>
+	<thead class="compare__head">
+		<tr>
+			<th scope="col">{{ hero().name }}</th>
+			<th scope="col">Stat</th>
+			<th scope="col">{{ opponent().name }}</th>
+		</tr>
+	</thead>
+	<tbody>
+		@for (row of rows(); track row.name) {
+			<tr>
+				<td [class.compare__better]="row.hero > row.opponent">{{ row.hero }}</td>
+				<th scope="row">{{ row.name }}</th>
+				<td [class.compare__better]="row.opponent > row.hero">{{ row.opponent }}</td>
+			</tr>
+		}
+	</tbody>
+</table>
+<p class="hint">In the fight each side also gets 0 to 100 points of luck.</p>
