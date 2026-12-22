@@ -4,20 +4,21 @@ import { TimerComponent } from './timer.component';
 describe('TimerComponent', () => {
 	afterEach(() => vi.useRealTimers());
 
-	it('counts down from 2 s and emits once at zero', () => {
+	it('counts 3, 2, 1 and emits once', () => {
 		vi.useFakeTimers();
 		const fixture = TestBed.createComponent(TimerComponent);
 		const finished = vi.fn();
 		fixture.componentInstance.timerFinished.subscribe(finished);
-		fixture.detectChanges();
+		const shown = [];
+		for (let i = 0; i < 3; i++) {
+			fixture.detectChanges();
+			shown.push(fixture.nativeElement.textContent.trim());
+			expect(finished).not.toHaveBeenCalled();
+			vi.advanceTimersByTime(800);
+		}
 
-		vi.advanceTimersByTime(1000);
-		fixture.detectChanges();
-		expect(fixture.nativeElement.textContent.trim()).toBe('1:0');
-
+		expect(shown).toEqual(['3', '2', '1']);
 		vi.advanceTimersByTime(3000);
-		fixture.detectChanges();
-		expect(fixture.nativeElement.textContent.trim()).toBe('0:0');
 		expect(finished).toHaveBeenCalledTimes(1);
 	});
 
@@ -31,6 +32,6 @@ describe('TimerComponent', () => {
 
 		vi.advanceTimersByTime(5000);
 		expect(finished).not.toHaveBeenCalled();
-		expect(fixture.componentInstance.seconds()).toBe(2);
+		expect(fixture.componentInstance.count()).toBe(3);
 	});
 });

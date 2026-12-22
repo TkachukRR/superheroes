@@ -1,0 +1,52 @@
+.compare {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: center;
+
+	// The names are above the photos; screen readers get them with the numbers.
+	&__caption,
+	&__head {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	td,
+	th {
+		width: 34%;
+		padding: 6px 4px;
+	}
+
+	th {
+		font-weight: 400;
+		text-transform: capitalize;
+	}
+
+	tr + tr {
+		border-top: 1px solid #e2e2e2;
+	}
+
+	tr:last-child {
+		border-top: var(--outline);
+
+		td,
+		th {
+			font-size: 20px;
+			font-weight: 700;
+		}
+	}
+
+	td.compare__better {
+		font-weight: 700;
+		background-color: #ffe08a;
+		border-radius: 6px;
+	}
+}
+
+.hint {
+	margin-top: 12px;
+	font-size: 14px;
+	text-align: center;
+}

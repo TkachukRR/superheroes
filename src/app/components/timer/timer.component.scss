@@ -1,8 +1,7 @@
 .timer {
-	font-size: 72px;
-	color: #fff300;
-
-	&__backdrop {
-		background-color: red;
-	}
+	font-size: clamp(96px, 26vw, 180px);
+	font-weight: 900;
+	line-height: 1;
+	color: var(--yellow);
+	text-shadow: 5px 5px 0 #1b1b1b;
 }

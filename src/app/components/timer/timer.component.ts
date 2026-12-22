@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, output, signal } from '@angular/core';
 
+/** How long each number of the countdown stays. */
+const TICK_MS = 800;
+
+/** Counts 3, 2, 1 and tells when it is over. */
 @Component({
 	selector: 'app-timer',
 	templateUrl: './timer.component.html',
@@ -7,8 +11,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, output,
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TimerComponent implements OnInit {
-	public readonly seconds = signal(2);
-	public readonly milliseconds = signal(0);
+	public readonly count = signal(3);
 	public readonly timerFinished = output<void>();
 
 	private timer?: ReturnType<typeof setInterval>;
@@ -18,25 +21,14 @@ export class TimerComponent implements OnInit {
 	}
 
 	public ngOnInit(): void {
-		this.startTimer();
-	}
-
-	public startTimer() {
 		this.timer = setInterval(() => {
-			let milliseconds = this.milliseconds() - 10;
-			let seconds = this.seconds();
-			if (milliseconds < 0) {
-				seconds--;
-				milliseconds = 990;
+			if (this.count() > 1) {
+				this.count.update(count => count - 1);
+
+				return;
 			}
-			if (seconds < 0) {
-				clearInterval(this.timer);
-				seconds = 0;
-				milliseconds = 0;
-				this.timerFinished.emit();
-			}
-			this.seconds.set(seconds);
-			this.milliseconds.set(milliseconds);
-		}, 10);
+			clearInterval(this.timer);
+			this.timerFinished.emit();
+		}, TICK_MS);
 	}
 }

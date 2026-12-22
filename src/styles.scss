@@ -144,6 +144,16 @@ textarea {
 		transition: all 0.2s ease;
 	}
 
+	&-secondary {
+		color: var(--text);
+		background: var(--surface);
+		border: var(--outline);
+
+		&:hover:not(:disabled) {
+			background: #ffe9a8;
+		}
+	}
+
 	&-orange:active {
 		top: 2px;
 	}
@@ -153,6 +163,29 @@ textarea {
 		color: #595959;
 		cursor: default;
 	}
+}
+
+// The white box for text and controls; without it they lie on the busy background.
+.panel {
+	padding: 16px;
+	color: var(--text);
+	background-color: var(--surface);
+	border: var(--outline);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-m);
+}
+
+// A panel in the middle of an empty page: "nothing here yet" or "could not load".
+.note {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	width: max-content;
+	max-width: 100%;
+	margin: 32px auto;
+	text-align: center;
+	font-weight: 700;
 }
 
 .message {
