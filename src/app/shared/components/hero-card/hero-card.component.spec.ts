@@ -19,8 +19,13 @@ class HostComponent {
 }
 
 describe('HeroCardComponent', () => {
+	/** What each button does, without the hero's name. */
 	const buttons = (fixture: { nativeElement: HTMLElement }) =>
-		[...fixture.nativeElement.querySelectorAll<HTMLButtonElement>('button')].map(button => button.textContent?.trim());
+		[...fixture.nativeElement.querySelectorAll<HTMLButtonElement>('button')].map(
+			button => button.getAttribute('aria-label')?.split(':')[0]
+		);
+	const badges = (fixture: { nativeElement: HTMLElement }) =>
+		[...fixture.nativeElement.querySelectorAll('app-hero-card')].map(card => card.querySelector('.card__badge') !== null);
 
 	let api: ReturnType<typeof fakeApi>;
 
@@ -34,15 +39,22 @@ describe('HeroCardComponent', () => {
 	it('selecting a hero adds it to favourites and switching updates the other card', async () => {
 		const fixture = TestBed.createComponent(HostComponent);
 		await fixture.whenStable();
-		expect(buttons(fixture)).toEqual(['Select', 'Add', 'Select', 'Add']);
+		expect(buttons(fixture)).toEqual(['Add to favourites', 'Select for battle', 'Add to favourites', 'Select for battle']);
 
-		fixture.nativeElement.querySelectorAll('.hero__buttons-select')[0].click();
+		fixture.nativeElement.querySelectorAll('.card__select')[0].click();
 		await fixture.whenStable();
-		expect(buttons(fixture)).toEqual(['Selected', 'Remove', 'Select', 'Add']);
+		expect(buttons(fixture)).toEqual(['Remove from favourites', 'Selected for battle', 'Add to favourites', 'Select for battle']);
+		expect(badges(fixture)).toEqual([true, false]);
 
-		fixture.nativeElement.querySelectorAll('.hero__buttons-select')[1].click();
+		fixture.nativeElement.querySelectorAll('.card__select')[1].click();
 		await fixture.whenStable();
-		expect(buttons(fixture)).toEqual(['Select', 'Remove', 'Selected', 'Remove']);
+		expect(buttons(fixture)).toEqual([
+			'Remove from favourites',
+			'Select for battle',
+			'Remove from favourites',
+			'Selected for battle'
+		]);
+		expect(badges(fixture)).toEqual([false, true]);
 
 		expect(api.state.selectedHeroId).toBe('2');
 		expect(api.state.favourites.map(hero => hero.name)).toEqual(['Iron Man', 'Hulk']);
@@ -54,15 +66,14 @@ describe('HeroCardComponent', () => {
 		const card = (fixture.nativeElement as HTMLElement).querySelector('app-hero-card')!;
 
 		expect(card.querySelector('.card__link')?.getAttribute('href')).toBe('/hero-info/1');
-		expect(card.querySelector('.hero__buttons-select')?.getAttribute('aria-label')).toBe('Select for battle: Iron Man');
-		expect(card.querySelector('.hero__buttons-favourites')?.getAttribute('aria-label')).toBe('Add to favourites: Iron Man');
+		expect(card.querySelector('.card__select')?.getAttribute('aria-label')).toBe('Select for battle: Iron Man');
+		expect(card.querySelector('.card__favourite')?.getAttribute('aria-label')).toBe('Add to favourites: Iron Man');
 	});
 
 	it('adds and removes a favourite', async () => {
 		const fixture = TestBed.createComponent(HostComponent);
 		await fixture.whenStable();
-		const favouriteButton = () =>
-			(fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.hero__buttons-favourites')!;
+		const favouriteButton = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.card__favourite')!;
 
 		favouriteButton().click();
 		await fixture.whenStable();
@@ -89,7 +100,7 @@ describe('HeroCardComponent', () => {
 
 		expect(warning).toHaveBeenCalledWith('Could not save the change. Reloaded your data.');
 		expect(TestBed.inject(UserSessionService).getFavourites()).toEqual([]);
-		expect(buttons(fixture)).toEqual(['Select', 'Add', 'Select', 'Add']);
+		expect(buttons(fixture)).toEqual(['Add to favourites', 'Select for battle', 'Add to favourites', 'Select for battle']);
 	});
 
 	it('a click on the card opens the hero page', async () => {

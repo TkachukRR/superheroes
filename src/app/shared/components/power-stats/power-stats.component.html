@@ -1,0 +1,11 @@
+<ul class="stats">
+	@for (stat of stats(); track stat.name) {
+		<li class="stats__item">
+			<span class="stats__name">{{ stat.name }}</span>
+			<span aria-hidden="true" class="stats__bar">
+				<span [style.width.%]="stat.value" class="stats__fill"></span>
+			</span>
+			<span class="stats__value">{{ stat.value }}</span>
+		</li>
+	}
+</ul>

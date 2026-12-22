@@ -13,7 +13,7 @@ describe('HeroSearchPageComponent', () => {
 	const search = (term: string) => http.expectOne(request => request.url.endsWith(`/search/${term}`));
 	const found = (request: TestRequest, term: string, names: string[]) =>
 		request.flush({ response: 'success', 'results-for': term, results: names.map((name, i) => makeHero(i + 1, name)) });
-	const cards = () => [...element().querySelectorAll('app-hero-card .hero__name')].map(name => name.textContent?.trim());
+	const cards = () => [...element().querySelectorAll('app-hero-card .card__title')].map(name => name.textContent?.trim());
 
 	beforeEach(async () => {
 		sessionStorage.clear();

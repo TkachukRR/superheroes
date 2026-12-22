@@ -1,0 +1,35 @@
+.stats {
+	display: grid;
+	gap: 6px;
+
+	&__item {
+		display: grid;
+		grid-template-columns: 5.6em minmax(0, 1fr) 2em;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+	}
+
+	&__name {
+		text-transform: capitalize;
+	}
+
+	&__bar {
+		height: 8px;
+		overflow: hidden;
+		background-color: #e2e2e2;
+		border-radius: 4px;
+	}
+
+	&__fill {
+		display: block;
+		height: 100%;
+		background-color: #e06a00;
+		border-radius: 4px;
+	}
+
+	&__value {
+		font-weight: 700;
+		text-align: right;
+	}
+}

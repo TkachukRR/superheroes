@@ -4,10 +4,11 @@ import { Hero } from '../../interfaces';
 import { UserSessionService } from '../../services/user-session.service';
 import { NgClass } from '@angular/common';
 import { HeroPhotoDirective } from '../../hero-photo.directive';
+import { PowerStatsComponent } from '../power-stats/power-stats.component';
 
 @Component({
 	selector: 'app-hero-card',
-	imports: [NgClass, RouterLink, HeroPhotoDirective],
+	imports: [NgClass, RouterLink, HeroPhotoDirective, PowerStatsComponent],
 	templateUrl: './hero-card.component.html',
 	styleUrls: ['./hero-card.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
