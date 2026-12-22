@@ -1,58 +1,70 @@
+.back {
+	margin-bottom: 16px;
+}
+
 .hero {
-	display: flex;
-	justify-content: center;
+	display: grid;
+	grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+	align-items: start;
+	gap: 28px;
 
-	&__avater {
-		width: 20%;
-		margin-right: 24px;
-
-		& img {
-			border: 8px solid #0aff02;
-		}
+	&__photo {
+		display: block;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
+		object-position: top;
+		border: var(--outline);
+		border-radius: var(--radius-m);
 	}
 
 	&__info {
-		width: 60%;
-		padding: 16px;
-		background-color: #fff;
+		display: grid;
+		gap: 20px;
 	}
 
 	&__name {
-		text-align: center;
-		margin-bottom: 16px;
+		font-size: 28px;
+		overflow-wrap: anywhere;
 	}
 
-	&__powerstats > *,
-	&__appearance > *,
-	&__biography > * {
-		margin-bottom: 8px;
-	}
-}
-
-.powerstats,
-.appearance,
-.biography {
-	&__list > li:not(:last-of-type) {
-		margin-bottom: 4px;
+	&__title {
+		margin-bottom: 10px;
+		font-size: 18px;
 	}
 }
 
-.back {
+.facts {
+	display: grid;
+	grid-template-columns: 8.5em minmax(0, 1fr);
+	gap: 6px 12px;
+
+	dt {
+		color: #595959;
+	}
+
+	dd {
+		overflow-wrap: anywhere;
+	}
+}
+
+.loading {
 	display: block;
-	margin: 0 0 16px;
-}
-
-.status {
 	margin: 48px auto;
-	width: max-content;
-	max-width: 100%;
-	padding: 12px 24px;
-	font-weight: 700;
-	background-color: #fff;
-	border-radius: 5px;
 }
 
-.lds-dual-ring.status {
-	padding: 0;
-	background: none;
+// On a phone the photo goes above the text, in full width.
+@media (max-width: 768px) {
+	.hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+
+		&__photo {
+			max-height: 60vh;
+			aspect-ratio: 1;
+		}
+
+		&__name {
+			font-size: 24px;
+		}
+	}
 }

@@ -33,8 +33,10 @@ describe('HeroInfoPageComponent', () => {
 
 		const text = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ');
 		expect(text).toContain('Iron Man');
-		expect(text).toContain('Combat: 85');
-		expect(text).toContain('Publisher: Marvel');
+		expect(fixture.nativeElement.querySelector('.stats__value').textContent).toBe('85');
+		expect(text).toContain('Marvel');
+		// The fake hero has no eye colour.
+		expect(text).toContain('Unknown');
 	});
 
 	it('opens a hero by id, so heroes with the same name do not mix up', async () => {
@@ -46,7 +48,7 @@ describe('HeroInfoPageComponent', () => {
 			.flush(makeHero(70, 'Batman', 81));
 		await fixture.whenStable();
 
-		expect(fixture.nativeElement.textContent).toContain('Combat: 81');
+		expect(fixture.nativeElement.querySelector('.stats__value').textContent).toBe('81');
 	});
 
 	it('says so when there is no hero with this id', async () => {

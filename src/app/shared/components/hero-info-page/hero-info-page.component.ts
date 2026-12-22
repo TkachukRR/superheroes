@@ -5,6 +5,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { HeroesErrorResponse, HeroesService, isNotFound } from '../../services/heroes.service';
 import { Hero } from '../../interfaces';
+import { HeroPhotoDirective } from '../../hero-photo.directive';
+import { KnownValuePipe } from '../../known-value.pipe';
+import { PowerStatsComponent } from '../power-stats/power-stats.component';
 
 type HeroState = { status: 'loading' } | { status: 'found'; hero: Hero } | { status: 'not-found' } | { status: 'failed' };
 
@@ -15,11 +18,10 @@ function isError(response: Hero | HeroesErrorResponse): response is HeroesErrorR
 function errorState(response: HeroesErrorResponse): HeroState {
 	return { status: isNotFound(response) ? 'not-found' : 'failed' };
 }
-import { HeroPhotoDirective } from '../../hero-photo.directive';
 
 @Component({
 	selector: 'app-hero-info-page',
-	imports: [HeroPhotoDirective],
+	imports: [HeroPhotoDirective, KnownValuePipe, PowerStatsComponent],
 	templateUrl: './hero-info-page.component.html',
 	styleUrls: ['./hero-info-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
