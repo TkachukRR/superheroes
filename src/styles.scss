@@ -3,9 +3,12 @@
 	--surface: #fff;
 	--yellow: #fff300;
 	--red: #a30d1c;
-	--radius-s: 5px;
-	--radius-m: 5px;
-	--shadow-s: 0 2px 6px rgba(0, 0, 0, 0.18);
+	--outline: 2px solid #1b1b1b;
+	// Controls and cards; the crisp shadow and the outline keep the comic look.
+	--radius-s: 10px;
+	--radius-m: 14px;
+	--shadow-s: 2px 2px 0 #1b1b1b;
+	--shadow-m: 4px 4px 0 #1b1b1b;
 }
 
 * {
