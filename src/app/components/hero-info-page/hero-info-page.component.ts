@@ -3,11 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
-import { HeroesErrorResponse, HeroesService, isNotFound } from '../../services/heroes.service';
-import { Hero } from '../../interfaces';
-import { HeroPhotoDirective } from '../../hero-photo.directive';
-import { KnownValuePipe } from '../../known-value.pipe';
-import { PowerStatsComponent } from '../power-stats/power-stats.component';
+import { HeroesErrorResponse, HeroesService, isNotFound } from '../../shared/services/heroes.service';
+import { Hero } from '../../shared/interfaces';
+import { HeroPhotoDirective } from '../../shared/hero-photo.directive';
+import { KnownValuePipe } from '../../shared/known-value.pipe';
+import { PowerStatsComponent } from '../../shared/components/power-stats/power-stats.component';
 
 type HeroState = { status: 'loading' } | { status: 'found'; hero: Hero } | { status: 'not-found' } | { status: 'failed' };
 

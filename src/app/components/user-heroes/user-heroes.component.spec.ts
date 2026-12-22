@@ -46,7 +46,7 @@ describe('UserHeroesComponent', () => {
 		expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-favourite-hero-card').length).toBe(1);
 		expect(
 			TestBed.inject(UserSessionService)
-				.getFavourites()
+				.favourites()
 				.map(hero => hero.name)
 		).toEqual(['Superman']);
 		expect(api.state.favourites.map(hero => hero.name)).toEqual(['Superman']);

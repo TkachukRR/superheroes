@@ -9,7 +9,7 @@ export const checkFavouritesGuard: CanActivateFn = async () => {
 	const message = inject(MessageService);
 	const router = inject(Router);
 	await session.ensureLoaded();
-	if (session.getSelectedHero()) {
+	if (session.selectedHeroId()) {
 		return true;
 	}
 	message.warning('Pick a hero first: press "Select" on a card.');

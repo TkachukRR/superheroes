@@ -1,12 +1,7 @@
 <!-- A toast that does not block the page; the live region is always there so screen readers announce new messages. -->
 <div role="status" aria-live="polite" class="toast">
 	@if (messageText()) {
-		<div
-			[ngClass]="{
-				'message-success': type() === 'success',
-				'message-warning': type() === 'warning'
-			}"
-			class="message">
+		<div [class.message-success]="type() === 'success'" [class.message-warning]="type() === 'warning'" class="message">
 			{{ messageText() }}
 		</div>
 	}

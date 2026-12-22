@@ -1,12 +1,31 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { UserSessionService } from '../../shared/services/user-session.service';
-import { FightHistory, SortedFights } from '../../shared/interfaces';
-import { SortProperty } from './user-battles-sort-property.enum';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Battle } from '../../shared/interfaces';
+import { UserSessionService } from '../../shared/services/user-session.service';
 
-const RESULT_ORDER: FightHistory['result'][] = ['lost', 'draw', 'win'];
+type Result = 'win' | 'draw' | 'lost';
+type Column = 'date' | 'hero' | 'opponent' | 'result';
+
+/** A battle as one row of the table. */
+interface Fight {
+	date: Date;
+	hero: string;
+	heroId: string;
+	opponent: string;
+	/** An id, or the name for battles from before stage 4, which keep only that. */
+	opponentIdOrName: string;
+	result: Result;
+}
+
+const RESULT_ORDER: Result[] = ['lost', 'draw', 'win'];
+
+const COMPARE: Record<Column, (a: Fight, b: Fight) => number> = {
+	date: (a, b) => a.date.getTime() - b.date.getTime(),
+	hero: (a, b) => a.hero.localeCompare(b.hero),
+	opponent: (a, b) => a.opponent.localeCompare(b.opponent),
+	result: (a, b) => RESULT_ORDER.indexOf(a.result) - RESULT_ORDER.indexOf(b.result)
+};
 
 @Component({
 	selector: 'app-user-battles-history',
@@ -15,64 +34,56 @@ const RESULT_ORDER: FightHistory['result'][] = ['lost', 'draw', 'win'];
 	styleUrls: ['./user-battles-history.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class UserBattlesHistoryComponent implements OnInit {
-	userSession = inject(UserSessionService);
-	private router = inject(Router);
+export class UserBattlesHistoryComponent {
+	private readonly battles = inject(UserSessionService).battles;
+	private readonly router = inject(Router);
 
-	public fights: FightHistory[] = [];
-	public sortedFights: FightHistory[] = [];
-	public sortedFightsState: SortedFights = {
-		sorted: SortProperty.NotSorted,
-		isIncrease: false
-	};
-	public readonly sortProperty = SortProperty;
+	protected readonly columns: { key: Column; title: string }[] = [
+		{ key: 'date', title: 'Date' },
+		{ key: 'hero', title: 'Hero' },
+		{ key: 'opponent', title: 'Opponent' },
+		{ key: 'result', title: 'Result' }
+	];
+	/** Null keeps the API's order, the newest battle first. */
+	private readonly sort = signal<{ column: Column; ascending: boolean } | null>(null);
+	private readonly rows = computed(() => this.battles().map(toFight));
+	protected readonly fights = computed(() => {
+		const sort = this.sort();
 
-	public ngOnInit() {
-		this.setFights();
-		this.sortedFights = [...this.fights];
-	}
-
-	public setFights() {
-		this.fights = this.userSession.getBattles().map(battle => ({
-			date: new Date(battle.foughtAt),
-			hero: battle.heroName,
-			heroId: battle.heroId,
-			opponent: battle.opponentName,
-			opponentId: battle.opponentId,
-			result: battle.win ? 'win' : battle.draw ? 'draw' : 'lost'
-		}));
-	}
+		return sort ? [...this.rows()].sort((a, b) => (sort.ascending ? 1 : -1) * COMPARE[sort.column](a, b)) : this.rows();
+	});
 
 	/** A new column sorts ascending; the same column again flips the order. */
-	public sortBy(property: SortProperty) {
-		const ascending = this.sortedFightsState.sorted !== property || !this.sortedFightsState.isIncrease;
-		const compare: Record<string, (a: FightHistory, b: FightHistory) => number> = {
-			[SortProperty.Date]: (a, b) => a.date.getTime() - b.date.getTime(),
-			[SortProperty.Hero]: (a, b) => a.hero.localeCompare(b.hero),
-			[SortProperty.Opponent]: (a, b) => a.opponent.localeCompare(b.opponent),
-			[SortProperty.Win]: (a, b) => RESULT_ORDER.indexOf(a.result) - RESULT_ORDER.indexOf(b.result)
-		};
-		this.sortedFights = [...this.fights].sort((a, b) => (ascending ? 1 : -1) * compare[property](a, b));
-		this.sortedFightsState = { sorted: property, isIncrease: ascending };
+	protected sortBy(column: Column): void {
+		this.sort.update(sort => ({ column, ascending: sort?.column !== column || !sort.ascending }));
 	}
 
-	public sortArrow(property: SortProperty): string {
-		const sort = this.ariaSort(property);
-
-		return sort === 'ascending' ? ' ▲' : sort === 'descending' ? ' ▼' : '';
+	protected sortArrow(column: Column): string {
+		return { ascending: ' ▲', descending: ' ▼', none: '' }[this.ariaSort(column)];
 	}
 
 	/** The value of `aria-sort` for a column header. */
-	public ariaSort(property: SortProperty): 'ascending' | 'descending' | 'none' {
-		if (this.sortedFightsState.sorted !== property) {
+	protected ariaSort(column: Column): 'ascending' | 'descending' | 'none' {
+		const sort = this.sort();
+		if (sort?.column !== column) {
 			return 'none';
 		}
 
-		return this.sortedFightsState.isIncrease ? 'ascending' : 'descending';
+		return sort.ascending ? 'ascending' : 'descending';
 	}
 
-	/** Opens a hero by id; battles from before stage 4 keep only the opponent's name. */
-	public showHeroInfo(idOrName: string) {
+	protected showHeroInfo(idOrName: string): void {
 		void this.router.navigate(['/hero-info', idOrName]);
 	}
+}
+
+function toFight(battle: Battle): Fight {
+	return {
+		date: new Date(battle.foughtAt),
+		hero: battle.heroName,
+		heroId: battle.heroId,
+		opponent: battle.opponentName,
+		opponentIdOrName: battle.opponentId ?? battle.opponentName,
+		result: battle.win ? 'win' : battle.draw ? 'draw' : 'lost'
+	};
 }

@@ -96,7 +96,7 @@ describe('BattlePageComponent', () => {
 		expect(text()).toContain('+30 XP');
 		expect(text()).toContain(`New power-ups: ${PowerupTitle.Power}`);
 		expect(text()).not.toContain('reached');
-		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([mjolnir(1)]);
+		expect(TestBed.inject(UserSessionService).powerups()).toEqual([mjolnir(1)]);
 	});
 
 	it('tells about a new level', async () => {
@@ -146,7 +146,7 @@ describe('BattlePageComponent', () => {
 
 		await fight();
 		expect(api.state.powerups).toEqual([]);
-		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([]);
+		expect(TestBed.inject(UserSessionService).powerups()).toEqual([]);
 	});
 
 	it('keeps the new XP back until the countdown ends, or until the page is left', async () => {

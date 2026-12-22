@@ -22,7 +22,7 @@ describe('route guards', () => {
 		expect(await run(authGuard)).toBe(true);
 		expect(
 			TestBed.inject(UserSessionService)
-				.getFavourites()
+				.favourites()
 				.map(hero => hero.name)
 		).toEqual(['Batman']);
 	});

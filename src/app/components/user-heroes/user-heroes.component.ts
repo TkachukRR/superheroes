@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { UserSessionService } from '../../shared/services/user-session.service';
 import { FavouriteHeroCardComponent } from '../favourite-hero-card/favourite-hero-card.component';
 import { RouterLink } from '@angular/router';
@@ -11,7 +11,5 @@ import { RouterLink } from '@angular/router';
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class UserHeroesComponent {
-	private userSession = inject(UserSessionService);
-
-	public readonly favouriteHeroes = computed(() => this.userSession.getFavourites());
+	public readonly favouriteHeroes = inject(UserSessionService).favourites;
 }

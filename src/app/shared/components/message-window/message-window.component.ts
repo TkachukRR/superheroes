@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgClass } from '@angular/common';
 import { MessageService } from '../../services/message.service';
 
 @Component({
 	selector: 'app-message-window',
-	imports: [NgClass],
 	templateUrl: './message-window.component.html',
 	styleUrls: ['./message-window.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
