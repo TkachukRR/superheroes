@@ -79,13 +79,13 @@ describe('HeroCardComponent', () => {
 		await fixture.whenStable();
 		expect(
 			TestBed.inject(UserSessionService)
-				.getFavourites()
+				.favourites()
 				.map(hero => hero.id)
 		).toEqual(['1']);
 
 		favouriteButton().click();
 		await fixture.whenStable();
-		expect(TestBed.inject(UserSessionService).getFavourites()).toEqual([]);
+		expect(TestBed.inject(UserSessionService).favourites()).toEqual([]);
 		expect(api.state.favourites).toEqual([]);
 	});
 
@@ -99,7 +99,7 @@ describe('HeroCardComponent', () => {
 		await fixture.whenStable();
 
 		expect(warning).toHaveBeenCalledWith('Could not save the change. Reloaded your data.');
-		expect(TestBed.inject(UserSessionService).getFavourites()).toEqual([]);
+		expect(TestBed.inject(UserSessionService).favourites()).toEqual([]);
 		expect(buttons(fixture)).toEqual(['Add to favourites', 'Select for battle', 'Add to favourites', 'Select for battle']);
 	});
 

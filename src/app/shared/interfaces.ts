@@ -71,22 +71,12 @@ export interface FightResult {
 	nextLevelXp: number;
 }
 
-export interface FightHistory {
-	hero: string;
-	heroId: string;
-	date: Date;
-	opponent: string;
-	opponentId: string | null;
-	result: 'win' | 'draw' | 'lost';
-}
-
 export interface AvailablePowerup {
 	title: PowerupTitle;
 	powerName: PowerStat;
 	addPowerfull: number;
 	quantity: number;
 }
-export interface SortedFights {
-	sorted: string;
-	isIncrease: boolean;
-}
+
+/** Power stat → how many of its power-ups to spend in one fight. */
+export type ChosenPowerups = Partial<Record<PowerStat, number>>;

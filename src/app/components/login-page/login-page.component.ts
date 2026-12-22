@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgClass } from '@angular/common';
 import { AuthService, Me } from '../../shared/services/auth.service';
 import { HOME_URL } from '../../shared/services/login-redirect';
 import { MessageService } from '../../shared/services/message.service';
@@ -24,7 +23,7 @@ interface Problem {
 
 @Component({
 	selector: 'app-login-page',
-	imports: [ReactiveFormsModule, NgClass, RouterLink],
+	imports: [ReactiveFormsModule, RouterLink],
 	templateUrl: './login-page.component.html',
 	styleUrls: ['./login-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush

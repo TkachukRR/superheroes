@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserSessionService } from '../../shared/services/user-session.service';
 
@@ -10,7 +10,5 @@ import { UserSessionService } from '../../shared/services/user-session.service';
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class UserPowerupsComponent {
-	private userService = inject(UserSessionService);
-
-	public readonly availablePowerups = computed(() => this.userService.getPowerups());
+	public readonly availablePowerups = inject(UserSessionService).powerups;
 }

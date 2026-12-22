@@ -6,7 +6,7 @@
 		<p class="login__hint">No account needed. Or use your own:</p>
 
 		<form [formGroup]="loginForm" (ngSubmit)="submit()" novalidate class="login__form form">
-			<div [ngClass]="{ 'form__control-invalid': invalid('email') }" class="form__control">
+			<div [class.form__control-invalid]="invalid('email')" class="form__control">
 				<label for="email">Email</label>
 				<input
 					[attr.aria-invalid]="invalid('email')"
@@ -23,7 +23,7 @@
 				</div>
 			</div>
 
-			<div [ngClass]="{ 'form__control-invalid': invalid('password') }" class="form__control">
+			<div [class.form__control-invalid]="invalid('password')" class="form__control">
 				<label for="password">Password</label>
 				<input
 					[attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
@@ -48,7 +48,7 @@
 			</div>
 
 			@if (mode() === 'register') {
-				<div [ngClass]="{ 'form__control-invalid': invalid('name') }" class="form__control">
+				<div [class.form__control-invalid]="invalid('name')" class="form__control">
 					<label for="name">Name (optional)</label>
 					<input
 						[attr.aria-invalid]="invalid('name')"

@@ -1,7 +1,7 @@
-<div [ngClass]="{ 'card-selected': checkIsSelected() }" (click)="showHeroInfo()" class="card">
+<div [class.card-selected]="isSelected()" (click)="showHeroInfo()" class="card">
 	<div class="card__image">
 		<img [appHeroPhoto]="hero()" alt="{{ hero().name }} avatar" class="card__avatar" />
-		@if (isSelected) {
+		@if (isSelected()) {
 			<span class="card__badge">Your fighter</span>
 		}
 	</div>
@@ -13,10 +13,10 @@
 				<a [routerLink]="heroLink()" (click)="$event.stopPropagation()" class="card__link">{{ hero().name }}</a>
 			</h3>
 			<button
-				[ngClass]="{ 'card__favourite-active': checkIsFavourite() }"
-				[attr.aria-label]="(isFavourite ? 'Remove from favourites: ' : 'Add to favourites: ') + hero().name"
-				[attr.title]="isFavourite ? 'Remove from favourites' : 'Add to favourites'"
-				(click)="!isFavourite ? addToFavourite(hero()) : removeFromFavourites(hero().id); $event.stopPropagation()"
+				[class.card__favourite-active]="isFavourite()"
+				[attr.aria-label]="(isFavourite() ? 'Remove from favourites: ' : 'Add to favourites: ') + hero().name"
+				[attr.title]="isFavourite() ? 'Remove from favourites' : 'Add to favourites'"
+				(click)="toggleFavourite(); $event.stopPropagation()"
 				type="button"
 				class="card__favourite">
 				<svg aria-hidden="true" viewBox="0 0 24 24" class="card__heart">
@@ -28,12 +28,12 @@
 		<app-power-stats [powerstats]="hero().powerstats"></app-power-stats>
 
 		<button
-			[disabled]="isSelected"
-			[attr.aria-label]="(isSelected ? 'Selected for battle: ' : 'Select for battle: ') + hero().name"
-			(click)="addToSelected(); $event.stopPropagation()"
+			[disabled]="isSelected()"
+			[attr.aria-label]="(isSelected() ? 'Selected for battle: ' : 'Select for battle: ') + hero().name"
+			(click)="select(); $event.stopPropagation()"
 			type="button"
 			class="btn btn-orange card__select">
-			{{ !isSelected ? 'Select' : 'Selected' }}
+			{{ isSelected() ? 'Selected' : 'Select' }}
 		</button>
 	</div>
 </div>

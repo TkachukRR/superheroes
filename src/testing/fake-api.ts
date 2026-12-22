@@ -6,7 +6,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AvailablePowerup, Battle, FightResult, Hero, PendingBattle } from '../app/shared/interfaces';
 import { authInterceptor } from '../app/shared/services/auth.interceptor';
 import { ME_URL, TOKEN_KEY } from '../app/shared/services/auth.service';
-import { BATTLES_URL, UserSessionService } from '../app/shared/services/user-session.service';
+import { BATTLES_URL } from '../app/shared/services/battle.service';
+import { UserSessionService } from '../app/shared/services/user-session.service';
 import { makeHero } from './heroes';
 
 export interface FakeUserData {

@@ -12,47 +12,25 @@ import { HeroPhotoDirective } from '../../shared/hero-photo.directive';
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FavouriteHeroCardComponent {
-	private userSession = inject(UserSessionService);
-	private router = inject(Router);
+	private readonly userSession = inject(UserSessionService);
+	private readonly router = inject(Router);
 
-	public isFavourite = false;
-	public isSelected = false;
 	public readonly hero = input.required<Hero>();
 
-	private readonly fights = computed(() => this.userSession.getBattles().filter(battle => battle.heroId === this.hero().id));
-	public readonly fightsQuantity = computed(() => this.fights().length);
-	public readonly winsQuantity = computed(() => this.fights().filter(battle => battle.win).length);
-	public readonly defeatsQuantity = computed(() => this.fights().filter(battle => !battle.win && !battle.draw).length);
+	protected readonly isSelected = computed(() => this.userSession.isSelected(this.hero().id));
+	protected readonly fights = computed(() => this.userSession.battles().filter(battle => battle.heroId === this.hero().id));
+	protected readonly wins = computed(() => this.fights().filter(battle => battle.win).length);
+	protected readonly defeats = computed(() => this.fights().filter(battle => !battle.win && !battle.draw).length);
 
-	public removeFromFavourites(id: string) {
-		void this.userSession.removeFromFavourites(id);
+	protected remove(): void {
+		void this.userSession.removeFromFavourites(this.hero().id);
 	}
 
-	public setIsFavourite() {
-		this.isFavourite = this.userSession.getFavourites().some((hero: Hero) => hero.id === this.hero().id);
-	}
-
-	public checkIsFavourite(): boolean {
-		this.setIsFavourite();
-
-		return this.isFavourite;
-	}
-
-	public addToSelected() {
+	protected select(): void {
 		void this.userSession.selectHero(this.hero());
 	}
 
-	public setIsSelected() {
-		this.isSelected = this.userSession.getSelectedHero() === this.hero().id;
-	}
-
-	public checkIsSelected(): boolean {
-		this.setIsSelected();
-
-		return this.isSelected;
-	}
-
-	public showHeroInfo() {
+	protected showHeroInfo(): void {
 		void this.router.navigate(['/hero-info', this.hero().id]);
 	}
 }

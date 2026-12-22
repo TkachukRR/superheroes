@@ -1,15 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable, firstValueFrom, forkJoin, timeout } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { AvailablePowerup, Battle, FightResult, Hero, PendingBattle } from '../interfaces';
-import { PowerStat } from '../powerups.enums';
+import { AvailablePowerup, Battle, ChosenPowerups, FightResult, Hero } from '../interfaces';
 import { POWERUP_BONUS } from '../power-stats';
 import { AuthService, ME_URL, Me } from './auth.service';
 import { MessageService } from './message.service';
 import { WARM_UP_TIMEOUT_MS } from './api-status.service';
-
-export const BATTLES_URL = `${environment.apiBaseUrl}/api/battles`;
 
 /** Keys of the old browser-only user store; `registeredUsers` held plain-text passwords. */
 export const LEGACY_STORAGE_KEYS = ['registeredUsers', 'session'];
@@ -21,10 +17,9 @@ export function forgetLegacyUserStore(): void {
 
 /**
  * The signed-in user's favourites, selected hero, power-ups and battle history, stored by the API.
- * Every change resolves to false when the API refused it.
  * The state lives in signals and is replaced immutably, so every OnPush view that reads it
  * (e.g. all hero cards on the page) re-renders when it changes. Changes are shown at once and
- * sent to the API; if the API refuses one, the state is loaded again from the server.
+ * sent to the API; if the API refuses one, it resolves to false and the state is loaded again from the server.
  */
 @Injectable({ providedIn: 'root' })
 export class UserSessionService {
@@ -33,19 +28,21 @@ export class UserSessionService {
 	private readonly message = inject(MessageService);
 
 	private readonly me = signal<Me | null>(null);
-	private readonly favourites = signal<Hero[]>([]);
-	private readonly powerups = signal<AvailablePowerup[]>([]);
-	private readonly battles = signal<Battle[]>([]);
+	private readonly favouriteHeroes = signal<Hero[]>([]);
+	private readonly availablePowerups = signal<AvailablePowerup[]>([]);
+	private readonly battleHistory = signal<Battle[]>([]);
 
+	public readonly favourites = this.favouriteHeroes.asReadonly();
+	public readonly powerups = this.availablePowerups.asReadonly();
+	/** The newest battle first. */
+	public readonly battles = this.battleHistory.asReadonly();
+	public readonly selectedHeroId = computed(() => this.me()?.selectedHeroId ?? undefined);
 	/** Level and XP for the header; undefined until the user is loaded. */
 	public readonly progress = computed(() => {
 		const me = this.me();
 
 		return me ? { level: me.level, xp: me.xp, nextLevelXp: me.nextLevelXp } : undefined;
 	});
-
-	/** Applies the last fight; set while its result is held back (see `fight`). */
-	private heldFight: (() => void) | null = null;
 
 	/** The token the state was loaded with, so another sign-in loads the new user's data. */
 	private loadedFor: string | null = null;
@@ -75,30 +72,34 @@ export class UserSessionService {
 		return this.loading;
 	}
 
-	public getSelectedHero(): string | undefined {
-		return this.me()?.selectedHeroId ?? undefined;
+	/** Loads the state again, for example after the API refused a change. */
+	public reload(): Promise<void> {
+		this.loading = null;
+
+		return this.ensureLoaded();
 	}
 
-	public getFavourites(): Hero[] {
-		return this.favourites();
+	/** The token of the user whose data is shown. */
+	public currentToken(): string | null {
+		return this.loadedFor;
 	}
 
-	public getPowerups(): AvailablePowerup[] {
-		return this.powerups();
+	public isFavourite(heroId: string): boolean {
+		return this.favourites().some(hero => hero.id === heroId);
 	}
 
-	public getBattles(): Battle[] {
-		return this.battles();
+	public isSelected(heroId: string): boolean {
+		return this.selectedHeroId() === heroId;
 	}
 
 	public addToFavourites(hero: Hero): Promise<boolean> {
-		this.favourites.update(heroes => [...heroes, hero]);
+		this.favouriteHeroes.update(heroes => [...heroes, hero]);
 
 		return this.send(this.http.post(`${ME_URL}/favourites`, hero));
 	}
 
 	public removeFromFavourites(id: string): Promise<boolean> {
-		this.favourites.update(heroes => heroes.filter(hero => hero.id !== id));
+		this.favouriteHeroes.update(heroes => heroes.filter(hero => hero.id !== id));
 		// The API also clears the selection when the selected hero is removed.
 		this.me.update(me => (me?.selectedHeroId === id ? { ...me, selectedHeroId: null } : me));
 
@@ -110,7 +111,7 @@ export class UserSessionService {
 	 * The selection shows at once; if the API refuses the favourite, the reload puts the real one back.
 	 */
 	public async selectHero(hero: Hero): Promise<boolean> {
-		const isFavourite = this.favourites().some(favourite => favourite.id === hero.id);
+		const isFavourite = this.isFavourite(hero.id);
 		this.me.update(me => (me ? { ...me, selectedHeroId: hero.id } : me));
 		if (!isFavourite && !(await this.addToFavourites(hero))) {
 			return false;
@@ -119,58 +120,12 @@ export class UserSessionService {
 		return this.send(this.http.put(`${ME_URL}/selected-hero`, { heroId: hero.id }));
 	}
 
-	/** The opponent waiting for this user, or a new one; picked by the server. */
-	public startBattle(): Promise<PendingBattle> {
-		return firstValueFrom(this.http.post<PendingBattle>(BATTLES_URL, {}).pipe(timeout(WARM_UP_TIMEOUT_MS)));
-	}
-
-	/**
-	 * Fights the waiting battle on the server and shows what it changed: history, power-ups, XP.
-	 * If the request fails, it is unknown what the server stored, so the data is loaded again.
-	 * With `hold` the changes wait for `showHeldFight`, so the XP in the header does not give the result away.
-	 */
-	public async fight(
-		battleId: number,
-		heroId: string,
-		powerups: Partial<Record<PowerStat, number>>,
-		hold = false
-	): Promise<FightResult> {
-		const token = this.loadedFor;
-		try {
-			const result = await firstValueFrom(
-				this.http.post<FightResult>(`${BATTLES_URL}/${battleId}/fight`, { heroId, powerups }).pipe(timeout(WARM_UP_TIMEOUT_MS))
-			);
-			this.heldFight = () => {
-				if (token === this.loadedFor) {
-					this.applyFight(result, powerups);
-				}
-			};
-			if (!hold) {
-				this.showHeldFight();
-			}
-
-			return result;
-		} catch (error) {
-			// After a 401 there is no user to load: the interceptor has opened the login page.
-			if (!(error instanceof HttpErrorResponse && error.status === 401)) {
-				this.loading = null;
-				await this.ensureLoaded();
-			}
-			throw error;
-		}
-	}
-
-	/** Shows what the last held fight changed; does nothing when there is none. */
-	public showHeldFight(): void {
-		this.heldFight?.();
-		this.heldFight = null;
-	}
-
-	private applyFight(result: FightResult, spent: Partial<Record<PowerStat, number>>): void {
+	/** Shows what a fight changed: XP, history and power-ups, as the server decided. */
+	public applyFight(result: FightResult, spent: ChosenPowerups): void {
 		const { xp, level, nextLevelXp, battle, rewards } = result;
 		this.me.update(me => (me ? { ...me, xp, level, nextLevelXp, wins: me.wins + (battle.win ? 1 : 0) } : me));
-		this.battles.update(battles => [battle, ...battles]);
-		this.powerups.update(powerups => {
+		this.battleHistory.update(battles => [battle, ...battles]);
+		this.availablePowerups.update(powerups => {
 			const left = powerups.map(powerup => ({ ...powerup, quantity: powerup.quantity - (spent[powerup.powerName] ?? 0) }));
 			for (const { powerName, title } of rewards) {
 				const same = left.find(powerup => powerup.powerName === powerName);
@@ -187,9 +142,9 @@ export class UserSessionService {
 
 	private reset(): void {
 		this.me.set(null);
-		this.favourites.set([]);
-		this.powerups.set([]);
-		this.battles.set([]);
+		this.favouriteHeroes.set([]);
+		this.availablePowerups.set([]);
+		this.battleHistory.set([]);
 	}
 
 	/** Applies the response only if `token` is still the signed-in one, so a slow load of a previous account is dropped. */
@@ -206,9 +161,9 @@ export class UserSessionService {
 			return;
 		}
 		this.me.set(data.me);
-		this.favourites.set(data.favourites);
-		this.powerups.set(data.powerups);
-		this.battles.set(data.battles);
+		this.favouriteHeroes.set(data.favourites);
+		this.availablePowerups.set(data.powerups);
+		this.battleHistory.set(data.battles);
 	}
 
 	/**
@@ -227,8 +182,7 @@ export class UserSessionService {
 			this.sending.delete(sending);
 			await Promise.allSettled([...this.sending]);
 			this.message.warning('Could not save the change. Reloaded your data.');
-			this.loading = null;
-			await this.ensureLoaded();
+			await this.reload();
 
 			return false;
 		} finally {

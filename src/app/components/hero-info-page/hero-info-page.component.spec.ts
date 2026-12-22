@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { HeroInfoPageComponent } from './hero-info-page.component';
-import { makeHero } from '../../../../testing/heroes';
+import { makeHero } from '../../../testing/heroes';
 
 describe('HeroInfoPageComponent', () => {
 	const params = new BehaviorSubject({ hero: 'Iron_Man' });

@@ -46,7 +46,7 @@ export const routes: Routes = [
 	},
 	{
 		path: 'hero-info/:hero',
-		loadComponent: () => import('./shared/components/hero-info-page/hero-info-page.component').then(m => m.HeroInfoPageComponent),
+		loadComponent: () => import('./components/hero-info-page/hero-info-page.component').then(m => m.HeroInfoPageComponent),
 		canActivate: [authGuard]
 	},
 	{

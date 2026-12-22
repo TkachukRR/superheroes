@@ -2,8 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { FightResult, Hero, HeroPowerStats, PendingBattle } from '../../shared/interfaces';
+import { ChosenPowerups, FightResult, Hero, HeroPowerStats, PendingBattle } from '../../shared/interfaces';
 import { PowerStat } from '../../shared/powerups.enums';
+import { BattleService } from '../../shared/services/battle.service';
 import { HeroesService } from '../../shared/services/heroes.service';
 import { MessageService } from '../../shared/services/message.service';
 import { UserSessionService } from '../../shared/services/user-session.service';
@@ -26,13 +27,14 @@ import { HeroPhotoDirective } from '../../shared/hero-photo.directive';
 })
 export class BattlePageComponent implements OnInit {
 	private readonly userSession = inject(UserSessionService);
+	private readonly battleService = inject(BattleService);
 	private readonly heroesService = inject(HeroesService);
 	private readonly message = inject(MessageService);
 
 	private readonly baseHero = signal<Hero | undefined>(undefined);
 	private readonly battle = signal<PendingBattle | undefined>(undefined);
 	/** Power stat → power-ups chosen for this fight. */
-	private readonly chosen = signal<Partial<Record<PowerStat, number>>>({});
+	private readonly chosen = signal<ChosenPowerups>({});
 	/** Requests in flight, so "Try again" repeats only the one that failed. */
 	private heroLoading = false;
 	private battleLoading = false;
@@ -53,7 +55,7 @@ export class BattlePageComponent implements OnInit {
 	/** The user's power-ups without the ones already chosen for this fight. */
 	public readonly powerups = computed(() =>
 		this.userSession
-			.getPowerups()
+			.powerups()
 			.map(powerup => ({ ...powerup, quantity: Math.max(0, powerup.quantity - (this.chosen()[powerup.powerName] ?? 0)) }))
 	);
 
@@ -81,7 +83,7 @@ export class BattlePageComponent implements OnInit {
 
 	public finishCountdown(): void {
 		this.showTimer.set(false);
-		this.userSession.showHeldFight();
+		this.battleService.showHeldFight();
 	}
 
 	public ngOnInit(): void {
@@ -113,9 +115,9 @@ export class BattlePageComponent implements OnInit {
 		this.showTimer.set(true);
 		const level = this.userSession.progress()?.level;
 		try {
-			const result = await this.userSession.fight(battle.id, hero.id, this.chosen(), true);
+			const result = await this.battleService.fight(battle.id, hero.id, this.chosen());
 			if (!this.showTimer()) {
-				this.userSession.showHeldFight();
+				this.battleService.showHeldFight();
 			}
 			this.levelUp.set(level !== undefined && result.level > level);
 			this.fightResult.set(result);
@@ -157,7 +159,7 @@ export class BattlePageComponent implements OnInit {
 
 	private loadHero(): void {
 		this.heroLoading = true;
-		this.heroesService.getById(Number(this.userSession.getSelectedHero())).subscribe({
+		this.heroesService.getById(Number(this.userSession.selectedHeroId())).subscribe({
 			next: response => {
 				this.heroLoading = false;
 				if (response.response === 'success') {
@@ -176,7 +178,7 @@ export class BattlePageComponent implements OnInit {
 	private async loadBattle(): Promise<void> {
 		this.battleLoading = true;
 		try {
-			this.battle.set(await this.userSession.startBattle());
+			this.battle.set(await this.battleService.start());
 		} catch {
 			this.loadFailed.set(true);
 		} finally {
@@ -185,7 +187,7 @@ export class BattlePageComponent implements OnInit {
 	}
 }
 
-function addBonuses(stats: HeroPowerStats, chosen: Partial<Record<PowerStat, number>>): HeroPowerStats {
+function addBonuses(stats: HeroPowerStats, chosen: ChosenPowerups): HeroPowerStats {
 	const result = { ...stats };
 	for (const name of Object.values(PowerStat)) {
 		result[name] = String(statValue(stats, name) + (chosen[name] ?? 0) * POWERUP_BONUS);
