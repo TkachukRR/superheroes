@@ -1,56 +1,57 @@
-<button (click)="back()" type="button" class="btn btn-orange back">Back</button>
+<button (click)="back()" type="button" class="btn btn-secondary back">Back</button>
 
 @switch (state().status) {
 	@case ('loading') {
-		<div role="status" aria-label="Loading the hero" class="lds-dual-ring status"></div>
+		<div role="status" aria-label="Loading the hero" class="lds-dual-ring loading"></div>
 	}
 	@case ('not-found') {
-		<p role="alert" class="status">No such hero.</p>
+		<p role="alert" class="panel note">No such hero.</p>
 	}
 	@case ('failed') {
-		<p role="alert" class="status">The server did not answer. Try again in a minute.</p>
+		<p role="alert" class="panel note">The server did not answer. Try again in a minute.</p>
 	}
 }
 @if (state(); as state) {
 	@if (state.status === 'found') {
 		@let hero = state.hero;
-		<div class="hero">
-			<div class="hero__avater">
-				<img [src]="hero.image.url" appHeroPhoto alt="{{ hero.name }}" />
-			</div>
+		<div class="panel hero">
+			<img [src]="hero.image.url" appHeroPhoto alt="{{ hero.name }}" class="hero__photo" />
 			<div class="hero__info">
 				<h2 class="hero__name">{{ hero.name }}</h2>
-				<div class="hero__powerstats powerstats">
-					<h3 class="powerstats__title">Powerstats:</h3>
-					<ul class="powerstats__list">
-						<li>Combat: {{ hero.powerstats.combat }}</li>
-						<li>Durability: {{ hero.powerstats.durability }}</li>
-						<li>Intelligence: {{ hero.powerstats.intelligence }}</li>
-						<li>Power: {{ hero.powerstats.power }}</li>
-						<li>Speed: {{ hero.powerstats.speed }}</li>
-						<li>Strength: {{ hero.powerstats.strength }}</li>
-					</ul>
-				</div>
-				<div class="hero__appearance appearance">
-					<h3 class="appearance__title">Appearance:</h3>
-					<ul class="appearance__list">
-						<li>Gender: {{ hero.appearance?.['gender'] }}</li>
-						<li>Race: {{ hero.appearance?.['race'] }}</li>
-						<li>Height: {{ hero.appearance?.['height'] }}</li>
-						<li>Weight: {{ hero.appearance?.['weight'] }}</li>
-						<li>Eyes: {{ hero.appearance?.['eye-color'] }}</li>
-						<li>Hair: {{ hero.appearance?.['hair-color'] }}</li>
-					</ul>
-				</div>
-				<div class="hero__biography biography">
-					<h3 class="biography__title">Biography:</h3>
-					<ul class="biography__list">
-						<li>Full-name: {{ hero.biography?.['full-name'] }}</li>
-						<li>Alter-egos: {{ hero.biography?.['alter-egos'] }}</li>
-						<li>First-appearance: {{ hero.biography?.['first-appearance'] }}</li>
-						<li>Publisher: {{ hero.biography?.['publisher'] }}</li>
-					</ul>
-				</div>
+				<section>
+					<h3 class="hero__title">Power stats</h3>
+					<app-power-stats [powerstats]="hero.powerstats"></app-power-stats>
+				</section>
+				<section>
+					<h3 class="hero__title">Appearance</h3>
+					<dl class="facts">
+						<dt>Gender</dt>
+						<dd>{{ hero.appearance?.['gender'] | knownValue }}</dd>
+						<dt>Race</dt>
+						<dd>{{ hero.appearance?.['race'] | knownValue }}</dd>
+						<dt>Height</dt>
+						<dd>{{ hero.appearance?.['height'] | knownValue }}</dd>
+						<dt>Weight</dt>
+						<dd>{{ hero.appearance?.['weight'] | knownValue }}</dd>
+						<dt>Eyes</dt>
+						<dd>{{ hero.appearance?.['eye-color'] | knownValue }}</dd>
+						<dt>Hair</dt>
+						<dd>{{ hero.appearance?.['hair-color'] | knownValue }}</dd>
+					</dl>
+				</section>
+				<section>
+					<h3 class="hero__title">Biography</h3>
+					<dl class="facts">
+						<dt>Full name</dt>
+						<dd>{{ hero.biography?.['full-name'] | knownValue }}</dd>
+						<dt>Alter egos</dt>
+						<dd>{{ hero.biography?.['alter-egos'] | knownValue }}</dd>
+						<dt>First appearance</dt>
+						<dd>{{ hero.biography?.['first-appearance'] | knownValue }}</dd>
+						<dt>Publisher</dt>
+						<dd>{{ hero.biography?.['publisher'] | knownValue }}</dd>
+					</dl>
+				</section>
 			</div>
 		</div>
 	}
