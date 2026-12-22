@@ -1,4 +1,4 @@
-import { PowerupsNames, PowerupsTitles } from './powersups.enums';
+import { PowerStat, PowerupTitle } from './powerups.enums';
 
 export interface Hero {
 	response?: 'success' | 'error';
@@ -32,12 +32,12 @@ export interface HeroAppearance {
 }
 
 export interface HeroPowerStats {
-	[PowerupsNames.Combat]: string;
-	[PowerupsNames.Durability]: string;
-	[PowerupsNames.Intelligence]: string;
-	[PowerupsNames.Power]: string;
-	[PowerupsNames.Speed]: string;
-	[PowerupsNames.Strength]: string;
+	[PowerStat.Combat]: string;
+	[PowerStat.Durability]: string;
+	[PowerStat.Intelligence]: string;
+	[PowerStat.Power]: string;
+	[PowerStat.Speed]: string;
+	[PowerStat.Strength]: string;
 }
 
 /** A battle as `GET /api/me/battles` returns it. */
@@ -65,7 +65,7 @@ export interface FightResult {
 	battle: Battle;
 	heroTotal: number;
 	opponentTotal: number;
-	rewards: { powerName: PowerupsNames; title: PowerupsTitles }[];
+	rewards: { powerName: PowerStat; title: PowerupTitle }[];
 	xp: number;
 	level: number;
 	nextLevelXp: number;
@@ -81,8 +81,8 @@ export interface FightHistory {
 }
 
 export interface AvailablePowerup {
-	title: PowerupsTitles;
-	powerName: PowerupsNames;
+	title: PowerupTitle;
+	powerName: PowerStat;
 	addPowerfull: number;
 	quantity: number;
 }

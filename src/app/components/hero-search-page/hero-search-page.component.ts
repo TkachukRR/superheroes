@@ -61,7 +61,7 @@ export class HeroSearchPageComponent implements OnInit {
 		this.keyboardVisible = !this.keyboardVisible;
 	}
 
-	public onResentSearch(recentSearch: string) {
+	public onRecentSearch(recentSearch: string) {
 		this.searchForm.setValue({ ['searchInput']: recentSearch });
 		void this.searchHero();
 	}

@@ -31,7 +31,7 @@ describe('HeroSearchPageComponent', () => {
 
 	it('shows heroes for "super" on open and remembers the search', () => {
 		expect(cards()).toEqual(['Superman', 'Supergirl']);
-		expect(element().querySelector('.search__resent')?.textContent?.trim()).toBe('super');
+		expect(element().querySelector('.search__recent')?.textContent?.trim()).toBe('super');
 	});
 
 	it('warns when nothing is found', async () => {
@@ -97,7 +97,7 @@ describe('HeroSearchPageComponent', () => {
 	});
 
 	it('repeats a recent search', async () => {
-		element().querySelector<HTMLButtonElement>('.search__resent button')!.click();
+		element().querySelector<HTMLButtonElement>('.search__recent button')!.click();
 		found(search('super'), 'super', ['Superboy']);
 		await fixture.whenStable();
 

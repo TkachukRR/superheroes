@@ -21,11 +21,7 @@
 					placeholder="Enter hero name"
 					formControlName="searchInput"
 					class="search__input" />
-				<button
-					[disabled]="$safeNavigationMigration(searchForm.get('searchInput')?.invalid)"
-					type="submit"
-					aria-label="Search"
-					class="search__submit">
+				<button [disabled]="searchForm.invalid" type="submit" aria-label="Search" class="search__submit">
 					<svg
 						id="Слой_1"
 						enable-background="new 0 0 40 40"
@@ -57,10 +53,10 @@
 			}
 		</div>
 
-		<ul class="search__resent">
+		<ul class="search__recent">
 			@for (recentSearch of heroesService.getRecentSearches(); track recentSearch) {
 				<li>
-					<button (click)="onResentSearch(recentSearch)" type="button" class="btn btn-secondary">{{ recentSearch }}</button>
+					<button (click)="onRecentSearch(recentSearch)" type="button" class="btn btn-secondary">{{ recentSearch }}</button>
 				</li>
 			}
 		</ul>
