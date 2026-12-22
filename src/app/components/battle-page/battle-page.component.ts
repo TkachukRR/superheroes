@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FightResult, Hero, HeroPowerStats, PendingBattle } from '../../shared/interfaces';
@@ -77,6 +77,16 @@ export class BattlePageComponent implements OnInit {
 	);
 	public readonly levelUp = signal(false);
 
+	constructor() {
+		// Leaving during the countdown must not lose the XP and the power-ups.
+		inject(DestroyRef).onDestroy(() => this.finishCountdown());
+	}
+
+	public finishCountdown(): void {
+		this.showTimer.set(false);
+		this.userSession.showHeldFight();
+	}
+
 	public ngOnInit(): void {
 		this.loadFighters();
 	}
@@ -106,7 +116,10 @@ export class BattlePageComponent implements OnInit {
 		this.showTimer.set(true);
 		const level = this.userSession.progress()?.level;
 		try {
-			const result = await this.userSession.fight(battle.id, hero.id, this.chosen());
+			const result = await this.userSession.fight(battle.id, hero.id, this.chosen(), true);
+			if (!this.showTimer()) {
+				this.userSession.showHeldFight();
+			}
 			this.levelUp.set(level !== undefined && result.level > level);
 			this.fightResult.set(result);
 		} catch (error) {

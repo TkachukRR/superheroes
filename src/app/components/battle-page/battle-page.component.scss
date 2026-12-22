@@ -99,11 +99,7 @@
 		padding: 6px 20px;
 		font-size: clamp(26px, 6vw, 48px);
 		font-weight: 900;
-		color: var(--text);
 		background-color: var(--yellow);
-		border: var(--outline);
-		border-radius: var(--radius-m);
-		box-shadow: var(--shadow-m);
 		overflow-wrap: anywhere;
 	}
 
@@ -111,9 +107,7 @@
 		width: auto;
 		max-width: 100%;
 		max-height: 36vh;
-		border: var(--outline);
-		border-radius: var(--radius-m);
-		box-shadow: var(--shadow-m);
+		padding: 0;
 	}
 
 	&__details {
@@ -130,6 +124,16 @@
 
 	&__luck {
 		font-size: 14px;
+	}
+
+	&__level {
+		justify-self: center;
+		padding: 4px 12px;
+		font-size: 20px;
+		background-color: var(--yellow);
+		border: var(--outline);
+		border-radius: var(--radius-s);
+		animation-delay: 0.6s;
 	}
 
 	&__xp,

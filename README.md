@@ -12,7 +12,7 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 - **Hero details page** (`/hero-info/:hero`, by id; a name works too) with each hero's power stats.
 - **One menu on every page:** Find heroes, My profile (heroes, battle history, power-ups), Battle, Leaderboard, Log out. The open section is highlighted.
 - **Favourite heroes.** Pick the hero you'll fight with. Favourites, the selected hero, power-ups and battle history are stored by the API in PostgreSQL, so they follow the account to another browser; nothing user-related is kept in `localStorage`.
-- **Battles.** Your hero fights a random opponent. Their stats stand side by side before the fight, and the result shows how much of each total was luck. The server picks the opponent (never a hero with unknown stats), reads both heroes' stats, adds a random 0–100 to each side and stores the result, so a win cannot be faked from the browser. The opponent stays the same after a reload until it is fought. A countdown runs before the result is shown.
+- **Battles.** Your hero fights a random opponent. Their stats stand side by side before the fight, a 3-2-1 countdown runs over the fighters, and the result shows how much of each total was luck. The server picks the opponent (never a hero with unknown stats), reads both heroes' stats, adds a random 0–100 to each side and stores the result, so a win cannot be faked from the browser. The opponent stays the same after a reload until it is fought. A countdown runs before the result is shown.
 - **XP, levels and a leaderboard.** A win gives 30 XP, a draw 15, a loss 10; the header shows the level. `/leaderboard` is public and shows the top 10 without emails.
 - **Power-ups.** A win earns 0–3 power-ups such as Mjolnir, Flash boots or Captain America shield. Each one adds +10 to a power stat and is spent with the fight.
 - **Battle history.** A table that you can sort by hero, date, opponent or result. A battle stays in the history after its hero is removed from the favourites.
@@ -20,6 +20,7 @@ A superhero battle game built with Angular 22 (standalone, zoneless, signals). F
 - **Route guards.** `authGuard` protects every page except login and the leaderboard, including each child of `/user` (`canActivateChild`); after sign-in the page the visitor asked for opens. `guestGuard` keeps signed-in users off the login page. `checkFavouritesGuard` blocks the battle page until a hero is selected. Both wait until the user's data is loaded from the API. Every page is lazy-loaded.
 - **Custom email validators** (`supportsDomains`, `maxLengthAfterAt`, `allowedDotsBeforeAt`) in `shared/custom.validators.ts`, from the 2023 version. The login form does not use them (`maxLengthAfterAt(5)` rejects `user@gmail.com`); it checks ordinary email syntax and the API's password length ([ADR 0007](docs/adr/0007-jwt-authentication.md)).
 - **Message window** for success and warning notifications.
+- **CSS animations** (pages, cards, stat bars, countdown, result, level) without a library; they are off when the system asks for reduced motion.
 
 ## Problems and solutions
 

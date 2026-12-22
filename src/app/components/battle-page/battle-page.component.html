@@ -1,6 +1,6 @@
 @if (result(); as result) {
 	<div class="winner">
-		<h2 class="winner__name">
+		<h2 class="panel winner__name pop">
 			@if (winner(); as winner) {
 				{{ winner.name | uppercase }} WINS
 			} @else {
@@ -8,9 +8,9 @@
 			}
 		</h2>
 		@if (winner(); as winner) {
-			<img [src]="winner.image.url" appHeroPhoto alt="{{ winner.name }}" class="winner__avatar" />
+			<img [src]="winner.image.url" appHeroPhoto alt="{{ winner.name }}" class="panel winner__avatar appear" />
 		}
-		<div class="panel winner__details">
+		<div class="panel winner__details appear">
 			<p class="winner__score">
 				{{ result.battle.heroName }} {{ result.heroTotal }} : {{ result.opponentTotal }} {{ result.battle.opponentName }}
 			</p>
@@ -22,7 +22,7 @@
 			</p>
 			<p class="winner__xp">+{{ result.battle.xp }} XP</p>
 			@if (levelUp()) {
-				<p class="winner__level">Level {{ result.level }} reached!</p>
+				<p class="winner__level pop">Level {{ result.level }} reached!</p>
 			}
 			@if (rewards()) {
 				<p class="winner__powerups">New power-ups: {{ rewards() }}</p>
@@ -41,7 +41,7 @@
 			<span [class.battle__span-hidden]="fighting() || showTimer()" class="battle__span">VS</span>
 			<app-fighter [fighter]="opponent()!" class="fighters__opponent"></app-fighter>
 			@if (showTimer()) {
-				<app-timer (timerFinished)="showTimer.set(false)" class="fighters__overlay"></app-timer>
+				<app-timer (timerFinished)="finishCountdown()" class="fighters__overlay"></app-timer>
 			} @else if (fighting()) {
 				<div role="status" aria-label="Waiting for the result" class="fighters__overlay">
 					<div class="lds-dual-ring"></div>
