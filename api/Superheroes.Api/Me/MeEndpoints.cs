@@ -5,40 +5,20 @@ using Npgsql;
 using Superheroes.Api.Auth;
 using Superheroes.Api.Battles;
 using Superheroes.Api.Data;
+using Superheroes.Api.Heroes;
 
 namespace Superheroes.Api.Me;
 
 public record MeResponse(int Id, string Email, string Name, string? SelectedHeroId, int Xp, int Wins, int Level, int NextLevelXp);
 public record SelectHeroRequest(string? HeroId);
 public record PowerupDto(string PowerName, string Title, int AddPowerfull, int Quantity);
-public record BattleDto(int Id, string HeroId, string HeroName, string? OpponentId, string OpponentName, bool Win, bool Draw, int Xp, DateTimeOffset FoughtAt)
-{
-	public static BattleDto From(Battle b) => new(b.Id, b.HeroId, b.HeroName, b.OpponentId, b.OpponentName, b.Win, b.Draw, b.Xp, b.FoughtAt);
-}
 
 /// <summary>The signed-in user's profile, favourite heroes, power-ups and battle history.</summary>
 public static class MeEndpoints
 {
-	/// <summary>The six power-ups of the game: power stat → title (PowerupsNames / PowerupsTitles in the front end).</summary>
-	public static readonly IReadOnlyDictionary<string, string> PowerupCatalog = new Dictionary<string, string>
-	{
-		["combat"] = "Ironman nano armor",
-		["durability"] = "Captain America shield",
-		["intelligence"] = "Dr. Strange's cloak",
-		["power"] = "Mjolnir",
-		["speed"] = "Flash boots",
-		["strength"] = "Green lantern's ring"
-	};
-
-	/// <summary>Every power-up adds this much to its stat (a battle reward).</summary>
-	public const int PowerupBonus = 10;
-
 	public const int MaxHeroJsonBytes = 16 * 1024;
 
-	/// <summary>Only the newest battles are kept, so one account cannot grow the table without limit.</summary>
-	public const int MaxBattlesPerUser = 100;
-
-	/// <summary>The SuperHero API has 731 heroes; a user can keep up to this many as favourites.</summary>
+	/// <summary>A user can keep up to this many favourites.</summary>
 	public const int MaxFavouritesPerUser = 50;
 
 	public static void MapMeEndpoints(this IEndpointRouteBuilder app)
@@ -79,10 +59,9 @@ public static class MeEndpoints
 			: null;
 		var hasName = hero.ValueKind == JsonValueKind.Object && hero.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String;
 		var data = hero.GetRawText();
-		// Hero ids in the SuperHero API are numbers 1–731 sent as strings.
-		if (!int.TryParse(heroId, System.Globalization.NumberStyles.None, null, out var numericId) || numericId is < 1 or > 1000 || !hasName)
+		if (!HeroId.TryParse(heroId, HeroId.Max, out var numericId) || !hasName)
 		{
-			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = ["A hero needs a numeric string \"id\" (1–1000) and a \"name\"."] });
+			return Results.ValidationProblem(new Dictionary<string, string[]> { ["hero"] = [$"A hero needs a numeric string \"id\" (1–{HeroId.Max}) and a \"name\"."] });
 		}
 		heroId = numericId.ToString(); // "070" and "70" are the same hero
 		if (System.Text.Encoding.UTF8.GetByteCount(data) > MaxHeroJsonBytes)
@@ -159,22 +138,6 @@ public static class MeEndpoints
 		return Results.Ok(powerups);
 	}
 
-	/// <summary>One atomic upsert, so two rewards at the same moment both count.</summary>
-	internal static async Task<Powerup> GivePowerup(AppDbContext db, int userId, string powerName, string title)
-	{
-		var powerups = await db.Powerups
-			.FromSql($"""
-				INSERT INTO powerups (user_id, power_name, title, add_powerfull, quantity)
-				VALUES ({userId}, {powerName}, {title}, {PowerupBonus}, 1)
-				ON CONFLICT (user_id, power_name, title) DO UPDATE SET quantity = powerups.quantity + 1
-				RETURNING *
-				""")
-			.AsNoTracking()
-			.ToListAsync();
-
-		return powerups.Single();
-	}
-
 	private static async Task<IResult> GetBattles(HttpContext context, AppDbContext db)
 	{
 		var userId = context.User.UserId();
@@ -183,22 +146,9 @@ public static class MeEndpoints
 			.Where(b => b.UserId == userId)
 			.OrderByDescending(b => b.FoughtAt)
 			.ThenByDescending(b => b.Id)
-			.Take(MaxBattlesPerUser)
+			.Take(BattleStore.MaxBattlesPerUser)
 			.ToListAsync();
 
 		return Results.Ok(battles.Select(BattleDto.From));
-	}
-
-	/// <summary>Stores a battle and drops the user's oldest ones over the limit.</summary>
-	internal static async Task SaveBattle(AppDbContext db, Battle battle)
-	{
-		db.Battles.Add(battle);
-		await db.SaveChangesAsync();
-		await db.Battles
-			.Where(b => b.UserId == battle.UserId)
-			.OrderByDescending(b => b.FoughtAt)
-			.ThenByDescending(b => b.Id)
-			.Skip(MaxBattlesPerUser)
-			.ExecuteDeleteAsync();
 	}
 }

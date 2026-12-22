@@ -292,7 +292,7 @@ public class BattleTests : IAsyncLifetime
 		using (var scope = factory.Services.CreateScope())
 		{
 			var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-			db.Battles.AddRange(Enumerable.Range(0, MeEndpoints.MaxBattlesPerUser).Select(i => new Battle
+			db.Battles.AddRange(Enumerable.Range(0, BattleStore.MaxBattlesPerUser).Select(i => new Battle
 			{
 				UserId = id,
 				HeroId = "70",
@@ -306,8 +306,8 @@ public class BattleTests : IAsyncLifetime
 		await Play(client, 1, 0);
 
 		var battles = (await client.GetFromJsonAsync<BattleDto[]>("/api/me/battles"))!;
-		Assert.Equal(MeEndpoints.MaxBattlesPerUser, battles.Length);
-		Assert.Equal(["Joker", $"Villain {MeEndpoints.MaxBattlesPerUser - 1}"], battles.Take(2).Select(b => b.OpponentName));
+		Assert.Equal(BattleStore.MaxBattlesPerUser, battles.Length);
+		Assert.Equal(["Joker", $"Villain {BattleStore.MaxBattlesPerUser - 1}"], battles.Take(2).Select(b => b.OpponentName));
 		Assert.DoesNotContain(battles, b => b.OpponentName == "Villain 0");
 		Assert.Empty((await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<BattleDto[]>("/api/me/battles"))!);
 	}
