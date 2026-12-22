@@ -149,8 +149,9 @@ textarea {
 	}
 
 	&:disabled {
-		background: rgb(253, 240, 223);
-		color: rgba(189, 189, 189, 0.85);
+		background: #ececec;
+		color: #595959;
+		cursor: default;
 	}
 }
 

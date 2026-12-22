@@ -1,47 +1,39 @@
-<div
-	[ngClass]="{ green: checkIsFavourite() && !checkIsSelected(), orange: checkIsSelected() }"
-	(click)="showHeroInfo()"
-	class="card">
-	<h3 class="card__title hero__name">
-		<!-- The whole card opens the hero for a mouse; this link does it for the keyboard. -->
-		<a [routerLink]="heroLink()" (click)="$event.stopPropagation()" class="card__link">{{ hero().name }}</a>
-	</h3>
+<div [ngClass]="{ 'card-selected': checkIsSelected() }" (click)="showHeroInfo()" class="card">
+	<div class="card__image">
+		<img [src]="hero().image.url" appHeroPhoto alt="{{ hero().name }} avatar" class="card__avatar" />
+		@if (isSelected) {
+			<span class="card__badge">Your fighter</span>
+		}
+	</div>
 
-	<div class="card__information">
-		<div class="card__image">
-			<img [src]="hero().image.url" appHeroPhoto alt="{{ hero().name }} avatar" class="hero__avatar" />
+	<div class="card__details">
+		<div class="card__header">
+			<h3 class="card__title">
+				<!-- The whole card opens the hero for a mouse; this link does it for the keyboard. -->
+				<a [routerLink]="heroLink()" (click)="$event.stopPropagation()" class="card__link">{{ hero().name }}</a>
+			</h3>
+			<button
+				[ngClass]="{ 'card__favourite-active': checkIsFavourite() }"
+				[attr.aria-label]="(isFavourite ? 'Remove from favourites: ' : 'Add to favourites: ') + hero().name"
+				[attr.title]="isFavourite ? 'Remove from favourites' : 'Add to favourites'"
+				(click)="!isFavourite ? addToFavourite(hero()) : removeFromFavourites(hero().id); $event.stopPropagation()"
+				type="button"
+				class="card__favourite">
+				<svg aria-hidden="true" viewBox="0 0 24 24" class="card__heart">
+					<path d="M12 20.5 3.6 12.2a5.3 5.3 0 0 1 0-7.5 5.2 5.2 0 0 1 7.4 0l1 1 1-1a5.2 5.2 0 0 1 7.4 0 5.3 5.3 0 0 1 0 7.5z" />
+				</svg>
+			</button>
 		</div>
 
-		<div class="card__description">
-			<ul class="hero__stats">
-				<li>combat: {{ hero().powerstats.combat === 'null' ? 0 : hero().powerstats.combat }}</li>
-				<li>durability: {{ hero().powerstats.durability === 'null' ? 0 : hero().powerstats.durability }}</li>
-				<li>intelligence: {{ hero().powerstats.intelligence === 'null' ? 0 : hero().powerstats.intelligence }}</li>
-				<li>power: {{ hero().powerstats.power === 'null' ? 0 : hero().powerstats.power }}</li>
-				<li>speed: {{ hero().powerstats.speed === 'null' ? 0 : hero().powerstats.speed }}</li>
-				<li>strength: {{ hero().powerstats.strength === 'null' ? 0 : hero().powerstats.strength }}</li>
-			</ul>
+		<app-power-stats [powerstats]="hero().powerstats"></app-power-stats>
 
-			<div class="hero__buttons">
-				<button
-					[disabled]="checkIsSelected()"
-					[ngClass]="{ yellow: checkIsSelected() }"
-					[attr.aria-label]="(isSelected ? 'Selected for battle: ' : 'Select for battle: ') + hero().name"
-					(click)="addToSelected(); $event.stopPropagation()"
-					type="button"
-					class="btn hero__buttons-select">
-					{{ !isSelected ? 'Select' : 'Selected' }}
-				</button>
-				<button
-					[ngClass]="{ red: checkIsFavourite() }"
-					[attr.aria-label]="(isFavourite ? 'Remove from favourites: ' : 'Add to favourites: ') + hero().name"
-					[attr.title]="isFavourite ? 'Remove from favourites' : 'Add to favourites'"
-					(click)="!isFavourite ? addToFavourite(hero()) : removeFromFavourites(hero().id); $event.stopPropagation()"
-					type="button"
-					class="btn hero__buttons-favourites">
-					{{ !isFavourite ? 'Add' : 'Remove' }}
-				</button>
-			</div>
-		</div>
+		<button
+			[disabled]="isSelected"
+			[attr.aria-label]="(isSelected ? 'Selected for battle: ' : 'Select for battle: ') + hero().name"
+			(click)="addToSelected(); $event.stopPropagation()"
+			type="button"
+			class="btn btn-orange card__select">
+			{{ !isSelected ? 'Select' : 'Selected' }}
+		</button>
 	</div>
 </div>
