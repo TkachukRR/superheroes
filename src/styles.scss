@@ -202,3 +202,47 @@ input {
 		transform: rotate(360deg);
 	}
 }
+
+// Animations: only opacity and transform, so they stay smooth on a phone.
+.appear {
+	animation: appear 0.3s ease-out backwards;
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+}
+
+.pop {
+	animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+@keyframes pop {
+	from {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+// Between pages the content fades; the header keeps its place.
+header {
+	view-transition-name: header;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*:not(.lds-dual-ring),
+	*::before,
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+		transition: none !important;
+	}
+}

@@ -1,6 +1,6 @@
 <ul class="heroes__list">
 	@for (hero of heroes(); track hero.id) {
-		<li class="heroes__item">
+		<li [style.animation-delay.ms]="$index < 8 ? $index * 50 : 0" class="heroes__item appear">
 			<app-hero-card [hero]="hero"></app-hero-card>
 		</li>
 	}

@@ -149,6 +149,24 @@ describe('BattlePageComponent', () => {
 		expect(TestBed.inject(UserSessionService).getPowerups()).toEqual([]);
 	});
 
+	it('keeps the new XP back until the countdown ends, or until the page is left', async () => {
+		await open();
+		const xp = () => TestBed.inject(UserSessionService).progress()?.xp;
+		const pressed = fixture.componentInstance.fight();
+		await pressed;
+		expect(xp()).toBe(0);
+
+		fixture.componentInstance.finishCountdown();
+		expect(xp()).toBe(30);
+
+		fixture.componentInstance.fightAgain();
+		await settle(fixture);
+		await fixture.componentInstance.fight();
+		expect(xp()).toBe(30);
+		fixture.destroy();
+		expect(xp()).toBe(60);
+	});
+
 	it('waits for a server slower than the countdown', async () => {
 		await open();
 		const slow = new Subject<void>();

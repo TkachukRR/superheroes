@@ -37,6 +37,8 @@ export class UserSessionService {
 	private readonly battles = signal<Battle[]>([]);
 
 	/** Level and XP for the header; undefined until the user is loaded. */
+	private heldFight: (() => void) | null = null;
+
 	public readonly progress = computed(() => {
 		const me = this.me();
 
@@ -123,15 +125,26 @@ export class UserSessionService {
 	/**
 	 * Fights the waiting battle on the server and shows what it changed: history, power-ups, XP.
 	 * If the request fails, it is unknown what the server stored, so the data is loaded again.
+	 * With `hold` the changes wait for `showHeldFight`, so the XP in the header does not give the result away.
 	 */
-	public async fight(battleId: number, heroId: string, powerups: Partial<Record<PowerupsNames, number>>): Promise<FightResult> {
+	public async fight(
+		battleId: number,
+		heroId: string,
+		powerups: Partial<Record<PowerupsNames, number>>,
+		hold = false
+	): Promise<FightResult> {
 		const token = this.loadedFor;
 		try {
 			const result = await firstValueFrom(
 				this.http.post<FightResult>(`${BATTLES_URL}/${battleId}/fight`, { heroId, powerups }).pipe(timeout(WARM_UP_TIMEOUT_MS))
 			);
-			if (token === this.loadedFor) {
-				this.applyFight(result, powerups);
+			this.heldFight = () => {
+				if (token === this.loadedFor) {
+					this.applyFight(result, powerups);
+				}
+			};
+			if (!hold) {
+				this.showHeldFight();
 			}
 
 			return result;
@@ -143,6 +156,12 @@ export class UserSessionService {
 			}
 			throw error;
 		}
+	}
+
+	/** Shows what the last held fight changed; does nothing when there is none. */
+	public showHeldFight(): void {
+		this.heldFight?.();
+		this.heldFight = null;
 	}
 
 	private applyFight(result: FightResult, spent: Partial<Record<PowerupsNames, number>>): void {

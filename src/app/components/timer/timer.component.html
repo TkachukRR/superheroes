@@ -1,1 +1,6 @@
-<div role="timer" class="timer">{{ count() }}</div>
+<div role="timer" class="timer">
+	<!-- A new element for each number, so its animation starts again. -->
+	@for (number of [count()]; track number) {
+		<div class="timer__number">{{ number }}</div>
+	}
+</div>

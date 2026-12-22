@@ -1,7 +1,7 @@
 @if (favouriteHeroes().length) {
 	<ul class="heroes__list">
 		@for (hero of favouriteHeroes(); track hero.id) {
-			<li class="heroes__item">
+			<li [style.animation-delay.ms]="$index < 8 ? $index * 50 : 0" class="heroes__item appear">
 				<app-favourite-hero-card [hero]="hero"></app-favourite-hero-card>
 			</li>
 		}
