@@ -49,7 +49,6 @@
 	font-size: 26px;
 	color: #fff;
 	background-color: var(--red);
-	border: var(--outline);
 	border-radius: var(--radius-m);
 	box-shadow: var(--shadow-m);
 
@@ -144,16 +143,10 @@
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: 12px;
-
-		.btn {
-			width: auto;
-		}
 	}
 }
 
 .loading {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
+	display: block;
+	margin: 80px auto;
 }

@@ -67,112 +67,72 @@ body {
 	justify-content: space-between;
 }
 
-header {
-}
-
 main {
 	flex-grow: 1;
 }
 
-footer {
-}
-
-input,
-textarea {
+input {
 	display: block;
 	width: 100%;
-	padding: 4px 8px;
-	font-size: 16px;
-	border: 1px solid #ccc;
+	height: 44px;
+	padding: 4px 12px;
+	font: inherit;
+	color: var(--text);
+	background-color: var(--surface);
+	border: var(--outline);
+	border-radius: var(--radius-s);
 }
 
-.backdrop {
-	position: fixed;
-	left: 0;
-	top: 0;
-	height: 100vh;
-	width: 100vw;
-	background-color: rgba(0, 0, 0, 0.6);
-
-	opacity: 1;
-	transform: scale(1);
-
-	transition:
-		opacity 250ms ease-in-out,
-		transform 250ms ease;
-}
-
-.modal {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-}
-
+// One main action per screen is orange; the rest are white, and removing something is red.
 .btn {
-	width: 130px;
-	height: 40px;
-	border-radius: 5px;
-	padding: 10px 25px;
-	font-weight: 700;
-	background: transparent;
-	cursor: pointer;
-	transition: all 0.3s ease;
-	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	box-shadow:
-		inset 2px 2px 2px 0 rgba(255, 255, 255, 0.5),
-		7px 7px 20px 0 rgba(0, 0, 0, 0.1),
-		4px 4px 5px 0 rgba(0, 0, 0, 0.1);
-	outline: none;
+	width: 130px;
+	height: 44px;
+	padding: 0 20px;
+	font: inherit;
+	font-weight: 700;
+	color: var(--text);
+	background-color: var(--surface);
+	border: var(--outline);
+	border-radius: var(--radius-s);
+	box-shadow: var(--shadow-s);
+	cursor: pointer;
+	transition: background-color 0.2s ease;
 
-	// The shadow hides the default focus ring, so keyboard users get a clear one.
-	&:focus-visible {
-		outline: 3px solid #1a3cff;
-		outline-offset: 2px;
+	&:active:not(:disabled) {
+		box-shadow: none;
+		transform: translate(2px, 2px);
 	}
 
 	&-orange {
-		background: rgb(255, 151, 0);
-		border: none;
-		z-index: 1;
-	}
-
-	&-orange:hover:not(:disabled) {
-		background-color: #eaf818;
-		background-image: linear-gradient(315deg, #eaf818 0%, #f6fc9c 74%);
-		transition: all 0.2s ease;
-	}
-
-	&-secondary {
-		color: var(--text);
-		background: var(--surface);
-		border: var(--outline);
+		background-color: #ff9700;
 
 		&:hover:not(:disabled) {
-			background: #ffe9a8;
+			background-color: #ffb84d;
 		}
+	}
+
+	&-secondary:hover:not(:disabled) {
+		background-color: #ffe9a8;
 	}
 
 	&-danger {
 		color: var(--red);
-		background: var(--surface);
-		border: 2px solid var(--red);
+		border-color: var(--red);
+		box-shadow: 2px 2px 0 var(--red);
 
 		&:hover:not(:disabled) {
-			background: #ffe9e9;
+			background-color: #ffe9e9;
 		}
 	}
 
-	&-orange:active {
-		top: 2px;
-	}
-
 	&:disabled {
-		background: #ececec;
 		color: #595959;
+		background-color: #ececec;
+		border-color: #8a8a8a;
+		box-shadow: none;
 		cursor: default;
 	}
 }
@@ -202,17 +162,19 @@ textarea {
 
 .message {
 	display: block;
-	border-radius: 5px;
-	padding: 10px 25px;
+	padding: 10px 20px;
 	font-weight: 700;
-	background-color: #cccccc;
+	color: var(--text);
+	background-color: var(--surface);
+	border: var(--outline);
+	border-radius: var(--radius-s);
 
 	&-success {
-		background-color: #07bd07;
+		background-color: #b9f0c0;
 	}
 
 	&-warning {
-		background-color: red;
+		background-color: #ffc9c9;
 	}
 }
 

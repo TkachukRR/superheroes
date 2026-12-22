@@ -1,6 +1,9 @@
 <div class="backdrop">
-	<div class="login modal">
+	<div class="panel login">
 		<h2 class="login__header">{{ mode() === 'login' ? 'Sign in' : 'Create an account' }}</h2>
+
+		<button [disabled]="submitting()" (click)="tryDemo()" type="button" class="btn btn-orange login__demo">Try the demo</button>
+		<p class="login__hint">No account needed. Or use your own:</p>
 
 		<form [formGroup]="loginForm" (ngSubmit)="submit()" novalidate class="login__form form">
 			<div [ngClass]="{ 'form__control-invalid': invalid('email') }" class="form__control">
@@ -64,14 +67,9 @@
 
 			<p role="alert" class="login__error">{{ formError() }}</p>
 
-			<div class="form__buttons">
-				<button [disabled]="submitting()" type="submit" class="btn btn-orange">
-					{{ submitting() ? 'Please wait…' : mode() === 'login' ? 'Sign in' : 'Create account' }}
-				</button>
-				<button [disabled]="submitting()" (click)="tryDemo()" type="button" class="btn btn-orange login__demo">
-					Try the demo
-				</button>
-			</div>
+			<button [disabled]="submitting()" type="submit" class="btn btn-secondary login__submit">
+				{{ submitting() ? 'Please wait…' : mode() === 'login' ? 'Sign in' : 'Create account' }}
+			</button>
 		</form>
 
 		<p class="login__switch">
