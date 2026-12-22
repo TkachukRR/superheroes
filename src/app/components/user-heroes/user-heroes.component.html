@@ -1,4 +1,4 @@
-<div class="favourites">
+@if (favouriteHeroes().length) {
 	<ul class="heroes__list">
 		@for (hero of favouriteHeroes(); track hero.id) {
 			<li class="heroes__item">
@@ -6,13 +6,10 @@
 			</li>
 		}
 	</ul>
-
-	@if (favouriteHeroes().length) {
-		<a routerLink="/user/search" aria-label="Find more heroes" class="btn button__add">+</a>
-	} @else {
-		<div class="empty">
-			<p>No favourite heroes yet.</p>
-			<a routerLink="/user/search" class="btn btn-orange empty__action">Find heroes</a>
-		</div>
-	}
-</div>
+	<a routerLink="/user/search" class="btn btn-secondary heroes__add">Find more heroes</a>
+} @else {
+	<div class="panel note empty">
+		<p>No favourite heroes yet.</p>
+		<a routerLink="/user/search" class="btn btn-orange">Find heroes</a>
+	</div>
+}

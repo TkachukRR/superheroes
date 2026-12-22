@@ -2,12 +2,11 @@ import { Component, ChangeDetectionStrategy, computed, inject, input } from '@an
 import { Router } from '@angular/router';
 import { Hero } from '../../shared/interfaces';
 import { UserSessionService } from '../../shared/services/user-session.service';
-import { NgClass } from '@angular/common';
 import { HeroPhotoDirective } from '../../shared/hero-photo.directive';
 
 @Component({
 	selector: 'app-favourite-hero-card',
-	imports: [NgClass, HeroPhotoDirective],
+	imports: [HeroPhotoDirective],
 	templateUrl: './favourite-hero-card.component.html',
 	styleUrls: ['./favourite-hero-card.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush

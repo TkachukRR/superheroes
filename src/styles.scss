@@ -119,7 +119,9 @@ textarea {
 	cursor: pointer;
 	transition: all 0.3s ease;
 	position: relative;
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	box-shadow:
 		inset 2px 2px 2px 0 rgba(255, 255, 255, 0.5),
 		7px 7px 20px 0 rgba(0, 0, 0, 0.1),
@@ -151,6 +153,16 @@ textarea {
 
 		&:hover:not(:disabled) {
 			background: #ffe9a8;
+		}
+	}
+
+	&-danger {
+		color: var(--red);
+		background: var(--surface);
+		border: 2px solid var(--red);
+
+		&:hover:not(:disabled) {
+			background: #ffe9e9;
 		}
 	}
 

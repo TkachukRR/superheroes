@@ -1,18 +1,18 @@
 @if (availablePowerups().length) {
-	<ul class="powerups__list">
+	<ul class="panel powerups">
 		@for (powerup of availablePowerups(); track powerup.powerName + powerup.title) {
 			<li class="powerups__item">
-				<h5 class="powerup__title">Title: {{ powerup.title }}</h5>
-				<div class="powerup__power">
-					Add to {{ powerup.powerName }} <span> +{{ powerup.addPowerfull }}</span>
+				<div>
+					<h3 class="powerups__title">{{ powerup.title }}</h3>
+					<p>+{{ powerup.addPowerfull }} {{ powerup.powerName }}</p>
 				</div>
-				<div class="powerup__left">Uses left: {{ powerup.quantity }}</div>
+				<p class="powerups__left">Uses left: {{ powerup.quantity }}</p>
 			</li>
 		}
 	</ul>
 } @else {
-	<div class="empty">
+	<div class="panel note empty">
 		<p>No power-ups yet. Win a battle to get some.</p>
-		<a routerLink="/battle" class="btn btn-orange empty__action">Go to battle</a>
+		<a routerLink="/battle" class="btn btn-orange">Go to battle</a>
 	</div>
 }
