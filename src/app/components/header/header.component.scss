@@ -1,101 +1,159 @@
+// The title and the account share the first row, the menu takes the second one.
 .header {
-	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	padding-top: 10px;
+	padding-bottom: 10px;
 }
 
 .title {
-	font-size: 42px;
-	text-align: center;
+	font-size: clamp(17px, 5vw, 36px);
+	font-weight: 400;
+	line-height: 1.2;
+	white-space: nowrap;
 	font-family: 'Mochiy Pop P One', sans-serif;
-
-	text-shadow: 2px 2px 4px #000000;
-
-	letter-spacing: 15px;
+	letter-spacing: 0.06em;
+	text-shadow: 2px 2px 4px #000;
 
 	&__link {
-		color: #fff300;
-		display: inline-block;
-		margin: 12px 0;
+		color: var(--yellow);
+	}
+
+	// Alone on the login page.
+	&:only-child {
+		margin: 0 auto;
+	}
+}
+
+.account {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	color: #fff;
+}
+
+.level {
+	min-width: 56px;
+
+	&__text {
+		font-size: 14px;
+		font-weight: 700;
+		white-space: nowrap;
+		text-shadow: 1px 1px 2px #000;
+	}
+
+	&__bar {
+		height: 6px;
+		margin-top: 4px;
+		overflow: hidden;
+		background-color: rgba(0, 0, 0, 0.45);
+		border-radius: 3px;
+	}
+
+	&__fill {
+		height: 100%;
+		background-color: var(--yellow);
+		border-radius: 3px;
 	}
 }
 
 .nav {
 	display: flex;
-	flex-wrap: wrap;
 	justify-content: center;
-	gap: 12px;
-	padding-bottom: 10px;
+	gap: 8px;
+	width: 100%;
 
 	&__link {
-		width: auto;
 		min-width: 130px;
+		padding: 11px 16px;
+		font-size: 16px;
+		font-weight: 700;
+		line-height: 22px;
 		text-align: center;
-		color: #000;
-		background-color: #fff;
-		border: none;
-		font-family: inherit;
-		font-size: inherit;
+		white-space: nowrap;
+		color: var(--text);
+		background-color: var(--surface);
+		border-radius: var(--radius-s);
+		box-shadow: var(--shadow-s);
+		transition: background-color 0.2s ease;
 
-		&.active {
-			background-color: #fff300;
+		&:hover {
+			background-color: #ffe9a8;
 		}
 	}
 
-	&__battle:not(.active) {
+	&__battle {
 		color: #fff;
-		text-shadow: 1px 1px 2px #000;
-		animation: gradient-animation 0.5s ease-in-out infinite;
+		background-color: var(--red);
+
+		&:hover {
+			background-color: #7d0815;
+		}
+	}
+
+	&__link.active {
+		color: var(--text);
+		background-color: var(--yellow);
+	}
+
+	&__logout {
+		min-height: 36px;
+		padding: 6px 12px;
+		font: inherit;
+		font-size: 14px;
+		font-weight: 700;
+		white-space: nowrap;
+		color: #fff;
+		background-color: rgba(0, 0, 0, 0.35);
+		border: 1px solid rgba(255, 255, 255, 0.6);
+		border-radius: var(--radius-s);
+		cursor: pointer;
+
+		&:hover {
+			background-color: rgba(0, 0, 0, 0.6);
+		}
 	}
 }
 
-.level {
-	position: absolute;
-	top: 12px;
-	right: 12px;
-	padding: 6px 12px;
-	font-weight: 700;
-	background-color: #fff;
-	border-radius: 5px;
+// The focus ring is blue; on the orange header a white one is easier to see.
+a:focus-visible,
+button:focus-visible {
+	outline-color: #fff;
 }
 
-@media (max-width: 1024px) {
-	.level {
-		position: static;
-		width: max-content;
-		margin: 0 auto;
-		transform: translateY(-4px);
-	}
-}
-
-@keyframes gradient-animation {
-	0% {
-		background-image: linear-gradient(to right, #ffd700, #ffa500);
-	}
-	25% {
-		background-image: linear-gradient(to right, #ffa500, #ff4500);
-	}
-	50% {
-		background-image: linear-gradient(to right, #ff4500, #8b0000);
-	}
-	75% {
-		background-image: linear-gradient(to right, #ffa500, #ff4500);
-	}
-	100% {
-		background-image: linear-gradient(to right, #ffd700, #ffa500);
-	}
-}
-
-// Five buttons are wider than a phone: three in a row, then two.
 @media (max-width: 768px) {
 	.nav {
-		gap: 8px;
+		gap: 6px;
 
 		&__link {
-			flex: 1 1 30%;
+			flex: 1 1 auto;
 			min-width: 0;
-			height: auto;
-			padding: 10px 4px;
-			font-size: 14px;
-			white-space: nowrap;
+			padding: 11px 4px;
+			font-size: 13px;
 		}
+	}
+}
+
+@media (max-width: 480px) {
+	.account {
+		gap: 8px;
+	}
+
+	// The bar shows the progress; screen readers still get the numbers.
+	.level__xp {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+@media (max-width: 359px) {
+	.nav__link {
+		font-size: 12px;
 	}
 }

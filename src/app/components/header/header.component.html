@@ -2,24 +2,32 @@
 	<h1 class="title">
 		<a routerLink="/" class="title__link">Super Heroes</a>
 	</h1>
+	@if (menu() === 'user') {
+		<div class="account">
+			@if (progress(); as progress) {
+				<div class="level">
+					<p class="level__text">
+						Level {{ progress.level }}<span class="level__xp"> · {{ progress.xp }} / {{ progress.nextLevelXp }} XP</span>
+					</p>
+					<div aria-hidden="true" class="level__bar">
+						<div [style.width.%]="levelPercent()" class="level__fill"></div>
+					</div>
+				</div>
+			}
+			<button (click)="logout()" type="button" class="nav__logout">Log out</button>
+		</div>
+	}
 	@if (menu() !== 'none') {
 		<nav aria-label="Main" class="nav">
 			@if (menu() === 'user') {
-				<a routerLink="/user/search" routerLinkActive="active" ariaCurrentWhenActive="page" class="btn nav__link">Find heroes</a>
-				<a [ariaCurrentWhenActive]="true" routerLink="/user/info" routerLinkActive="active" class="btn nav__link">My profile</a>
-				<a routerLink="/battle" routerLinkActive="active" ariaCurrentWhenActive="page" class="btn nav__link nav__battle"
-					>Battle</a
-				>
+				<a routerLink="/user/search" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav__link">Find heroes</a>
+				<a [ariaCurrentWhenActive]="true" routerLink="/user/info" routerLinkActive="active" class="nav__link">My profile</a>
+				<a routerLink="/battle" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav__link nav__battle">Battle</a>
 			}
-			<a routerLink="/leaderboard" routerLinkActive="active" ariaCurrentWhenActive="page" class="btn nav__link">Leaderboard</a>
-			@if (menu() === 'user') {
-				<button (click)="logout()" type="button" class="btn nav__link nav__logout">Log out</button>
-			} @else {
-				<a routerLink="/login" class="btn nav__link">Sign in</a>
+			<a routerLink="/leaderboard" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav__link">Leaderboard</a>
+			@if (menu() === 'guest') {
+				<a routerLink="/login" class="nav__link">Sign in</a>
 			}
 		</nav>
-	}
-	@if (menu() === 'user' && progress(); as progress) {
-		<p class="level">Level {{ progress.level }} · {{ progress.xp }} / {{ progress.nextLevelXp }} XP</p>
 	}
 </div>
