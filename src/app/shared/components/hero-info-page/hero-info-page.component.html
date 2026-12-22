@@ -15,7 +15,7 @@
 	@if (state.status === 'found') {
 		@let hero = state.hero;
 		<div class="panel hero">
-			<img [src]="hero.image.url" appHeroPhoto alt="{{ hero.name }}" class="hero__photo" />
+			<img [appHeroPhoto]="hero" alt="{{ hero.name }}" class="hero__photo" />
 			<div class="hero__info">
 				<h2 class="hero__name">{{ hero.name }}</h2>
 				<section>

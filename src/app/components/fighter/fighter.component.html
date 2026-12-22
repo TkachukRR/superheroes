@@ -1,2 +1,2 @@
 <h2 class="fighter__name">{{ fighter().name | uppercase }}</h2>
-<img [src]="fighter().image.url" appHeroPhoto alt="{{ fighter().name }} avatar" class="fighter__avatar" />
+<img [appHeroPhoto]="fighter()" alt="{{ fighter().name }} avatar" class="fighter__avatar" />

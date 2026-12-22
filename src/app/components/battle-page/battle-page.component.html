@@ -8,7 +8,7 @@
 			}
 		</h2>
 		@if (winner(); as winner) {
-			<img [src]="winner.image.url" appHeroPhoto alt="{{ winner.name }}" class="panel winner__avatar appear" />
+			<img [appHeroPhoto]="winner" alt="{{ winner.name }}" class="panel winner__avatar appear" />
 		}
 		<div class="panel winner__details appear">
 			<p class="winner__score">

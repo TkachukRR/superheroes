@@ -61,6 +61,8 @@ The app was written in 2023 for Angular 15. In December 2026 it was updated to A
 | The browser rolled the battle and sent the result, so anyone could send a "win" and a leaderboard would mean nothing. | Battles are resolved on the server in one transaction; the endpoints that accepted results and power-ups were removed ([ADR 0010](docs/adr/0010-server-side-battles.md)). |
 | Behind Render's proxy the last `X-Forwarded-For` address belongs to Cloudflare, so the rate limit would have counted Cloudflare's servers instead of visitors. | The API takes the client IP from `True-Client-IP`, set by a config value only on Render ([ADR 0007](docs/adr/0007-jwt-authentication.md)). |
 | The demo account was recreated with a new id on every API start, so demo visitors were signed out when the free server restarted. | The reset clears the data but keeps the id, in one transaction; a test covers it. |
+| Hero photos stopped loading: superherodb.com, where the SuperHero API points, answers with a Cloudflare bot check (403) instead of the image. | Photos come from the public CDN copy in [akabab/superhero-api](https://github.com/akabab/superhero-api), which uses the same hero ids; if one is missing there, the source is tried, then a silhouette is shown. |
+| A deploy deletes the lazy files of the previous version, so in a tab opened earlier the menu did nothing. | The router's error handler opens the requested page with a full load, at most once per 30 seconds. |
 | Only 3 spec files, Karma, coverage counted only the files the tests imported. | Vitest with coverage over every file in `src/app` and a 90% gate in CI: over 140 front-end tests, plus 85 API tests against a real PostgreSQL. |
 
 ## Tech stack
