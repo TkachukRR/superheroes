@@ -101,7 +101,7 @@ The OpenAPI document is at `http://localhost:8080/openapi/v1.json` (Development 
 |---|---|---|
 | `POST /api/auth/register` | – | `{ email, password, name? }` → `{ token, expiresAt }`. Email syntax is checked, password 8–128 characters, 409 if the email is taken |
 | `POST /api/auth/login` | – | `{ email, password }` → `{ token, expiresAt }`, 401 on a wrong email or password |
-| `POST /api/auth/demo` | – | Token for the shared demo account (no password; its data is reset when the API starts) |
+| `POST /api/auth/demo` | – | Token for the shared demo account (no password; its data is reset when the API starts, visitors stay signed in) |
 | `POST /api/auth/logout` | JWT | Revokes all of the user's current tokens |
 | `GET /api/me` | JWT | Id, email, name, selected hero, XP, wins, level, XP of the next level |
 | `GET / POST /api/me/favourites`, `DELETE /api/me/favourites/{heroId}` | JWT | Favourite heroes, stored with the hero data from the SuperHero API |

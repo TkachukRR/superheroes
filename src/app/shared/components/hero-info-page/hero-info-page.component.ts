@@ -15,9 +15,11 @@ function isError(response: Hero | HeroesErrorResponse): response is HeroesErrorR
 function errorState(response: HeroesErrorResponse): HeroState {
 	return { status: isNotFound(response) ? 'not-found' : 'failed' };
 }
+import { HeroPhotoDirective } from '../../hero-photo.directive';
 
 @Component({
 	selector: 'app-hero-info-page',
+	imports: [HeroPhotoDirective],
 	templateUrl: './hero-info-page.component.html',
 	styleUrls: ['./hero-info-page.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush
