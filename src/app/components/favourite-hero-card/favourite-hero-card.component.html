@@ -1,6 +1,6 @@
 @if (checkIsFavourite()) {
 	<div [class.card-selected]="checkIsSelected()" class="panel card">
-		<img [src]="hero().image.url" appHeroPhoto alt="{{ hero().name }} avatar" class="card__avatar" />
+		<img [appHeroPhoto]="hero()" alt="{{ hero().name }} avatar" class="card__avatar" />
 		<div class="card__info">
 			<h3 class="card__title">{{ hero().name }}</h3>
 			@if (isSelected) {

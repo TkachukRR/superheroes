@@ -1,6 +1,6 @@
 <div [ngClass]="{ 'card-selected': checkIsSelected() }" (click)="showHeroInfo()" class="card">
 	<div class="card__image">
-		<img [src]="hero().image.url" appHeroPhoto alt="{{ hero().name }} avatar" class="card__avatar" />
+		<img [appHeroPhoto]="hero()" alt="{{ hero().name }} avatar" class="card__avatar" />
 		@if (isSelected) {
 			<span class="card__badge">Your fighter</span>
 		}
