@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Superheroes.Api.Me;
 
 namespace Superheroes.Api.Battles;
 
@@ -17,7 +16,7 @@ public record Fighter(string Id, string Name, int Total, bool HasAllStats)
 		}
 
 		// The stats are numbers sent as strings; the API sends "null" for a stat it does not know.
-		var stats = MeEndpoints.PowerupCatalog.Keys
+		var stats = PowerupCatalog.Titles.Keys
 			.Select(stat => hero.TryGetProperty("powerstats", out var all) && all.ValueKind == JsonValueKind.Object ? Text(all, stat) : null)
 			.Select(value => int.TryParse(value, System.Globalization.NumberStyles.None, null, out var number) ? number : (int?)null)
 			.ToList();

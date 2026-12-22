@@ -22,9 +22,9 @@ public static class HeroEndpoints
 
 		heroes.MapGet("/{id:int}", async (int id, SuperHeroClient client, CancellationToken ct) =>
 		{
-			if (id is < 1 or > 1000)
+			if (id is < 1 or > HeroId.Max)
 			{
-				return Results.ValidationProblem(new Dictionary<string, string[]> { ["id"] = ["Hero ids are 1–1000."] });
+				return Results.ValidationProblem(new Dictionary<string, string[]> { ["id"] = [$"Hero ids are 1–{HeroId.Max}."] });
 			}
 
 			return await Forward(() => client.GetByIdAsync(id, ct));

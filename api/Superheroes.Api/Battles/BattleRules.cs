@@ -7,6 +7,9 @@ public enum BattleOutcome
 	Win
 }
 
+/// <summary>What the dice decided. Rewards are power stats from the catalogue; only a win has them.</summary>
+public record FightOutcome(int HeroTotal, int OpponentTotal, BattleOutcome Outcome, IReadOnlyList<string> Rewards);
+
 /// <summary>The rules of the game, agreed with the owner before stage 4 (docs/roadmap.md).</summary>
 public static class BattleRules
 {
@@ -15,6 +18,16 @@ public static class BattleRules
 
 	/// <summary>A win gives from 0 to this many random power-ups.</summary>
 	public const int MaxRewards = 3;
+
+	/// <summary>Rolls a bonus for each side, compares the totals and rolls the rewards of a win.</summary>
+	public static FightOutcome Fight(int heroPower, int opponentPower, Random random)
+	{
+		var heroTotal = heroPower + random.Next(MaxRandomBonus + 1);
+		var opponentTotal = opponentPower + random.Next(MaxRandomBonus + 1);
+		var outcome = Resolve(heroTotal, opponentTotal);
+
+		return new FightOutcome(heroTotal, opponentTotal, outcome, outcome == BattleOutcome.Win ? RollRewards(random) : []);
+	}
 
 	public static BattleOutcome Resolve(int heroTotal, int opponentTotal) =>
 		heroTotal > opponentTotal ? BattleOutcome.Win
@@ -40,5 +53,16 @@ public static class BattleRules
 		}
 
 		return level;
+	}
+
+	private static List<string> RollRewards(Random random)
+	{
+		var rewards = new List<string>();
+		for (var left = random.Next(MaxRewards + 1); left > 0; left--)
+		{
+			rewards.Add(PowerupCatalog.Titles.ElementAt(random.Next(PowerupCatalog.Titles.Count)).Key);
+		}
+
+		return rewards;
 	}
 }

@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Superheroes.Api.Auth;
 using Superheroes.Api.Data;
 using Superheroes.Api.Heroes;
-using Superheroes.Api.Me;
 
 namespace Superheroes.Api.Battles;
 
@@ -11,6 +10,10 @@ namespace Superheroes.Api.Battles;
 public record PendingBattleDto(int Id, JsonNode? Opponent);
 /// <summary>Powerups: power stat → how many to spend in this fight.</summary>
 public record FightRequest(string? HeroId, Dictionary<string, int>? Powerups);
+public record BattleDto(int Id, string HeroId, string HeroName, string? OpponentId, string OpponentName, bool Win, bool Draw, int Xp, DateTimeOffset FoughtAt)
+{
+	public static BattleDto From(Battle b) => new(b.Id, b.HeroId, b.HeroName, b.OpponentId, b.OpponentName, b.Win, b.Draw, b.Xp, b.FoughtAt);
+}
 public record RewardDto(string PowerName, string Title);
 public record FightResultDto(BattleDto Battle, int HeroTotal, int OpponentTotal, IReadOnlyList<RewardDto> Rewards, int Xp, int Level, int NextLevelXp);
 public record LeaderDto(string Name, int Level, int Xp, int Wins);
@@ -22,8 +25,9 @@ public record LeaderDto(string Name, int Level, int Xp, int Wins);
 public static class BattleEndpoints
 {
 	public const string RateLimitPolicy = "battles";
-	public const int MaxHeroId = 731;
 	public const int LeaderboardSize = 10;
+
+	private const int MaxSpendPerPowerup = 1000;
 
 	/// <summary>Some heroes have no stats; the server tries this many random ones before giving up.</summary>
 	private const int OpponentAttempts = 10;
@@ -44,7 +48,7 @@ public static class BattleEndpoints
 	private static async Task<IResult> Start(HttpContext context, AppDbContext db, SuperHeroClient heroes, Random random, TimeProvider time, CancellationToken ct)
 	{
 		var userId = context.User.UserId();
-		var pending = await FindPending(db, userId, ct);
+		var pending = await db.FindPending(userId, ct);
 		if (pending is null)
 		{
 			string? opponent;
@@ -61,13 +65,8 @@ public static class BattleEndpoints
 				return Results.Problem("Could not find an opponent.", statusCode: StatusCodes.Status502BadGateway);
 			}
 
-			// Two starts at the same moment: the first one wins and both get its opponent.
-			await db.Database.ExecuteSqlAsync($"""
-				INSERT INTO pending_battles (user_id, opponent, created_at)
-				VALUES ({userId}, {opponent}::jsonb, {time.GetUtcNow()})
-				ON CONFLICT (user_id) DO NOTHING
-				""", ct);
-			pending = await FindPending(db, userId, ct);
+			await db.AddPending(userId, opponent, time.GetUtcNow(), ct);
+			pending = await db.FindPending(userId, ct);
 			if (pending is null)
 			{
 				// Fought from another tab in between.
@@ -80,17 +79,14 @@ public static class BattleEndpoints
 
 	private static async Task<IResult> Fight(int id, FightRequest request, HttpContext context, AppDbContext db, SuperHeroClient heroes, Random random, TimeProvider time, CancellationToken ct)
 	{
-		if (!int.TryParse(request.HeroId, System.Globalization.NumberStyles.None, null, out var heroId) || heroId is < 1 or > MaxHeroId)
-		{
-			return Results.ValidationProblem(new Dictionary<string, string[]> { ["heroId"] = [$"Choose a hero: an id from 1 to {MaxHeroId}."] });
-		}
 		var spends = request.Powerups ?? [];
-		if (spends.Any(spend => !MeEndpoints.PowerupCatalog.ContainsKey(spend.Key) || spend.Value is < 1 or > 1000))
+		if (!HeroId.TryParse(request.HeroId, HeroId.Last, out var heroId))
 		{
-			return Results.ValidationProblem(new Dictionary<string, string[]>
-			{
-				["powerups"] = [$"Power-ups are {string.Join(", ", MeEndpoints.PowerupCatalog.Keys)}, at least 1 of each."]
-			});
+			return Invalid("heroId", $"Choose a hero: an id from 1 to {HeroId.Last}.");
+		}
+		if (spends.Any(spend => !PowerupCatalog.Titles.ContainsKey(spend.Key) || spend.Value is < 1 or > MaxSpendPerPowerup))
+		{
+			return Invalid("powerups", $"Power-ups are {string.Join(", ", PowerupCatalog.Titles.Keys)}, at least 1 of each.");
 		}
 
 		// The stats come from the SuperHero API, not from the client. Asked before the transaction, which stays short.
@@ -109,53 +105,24 @@ public static class BattleEndpoints
 		}
 
 		// From here on the request is not cancelled halfway: the fight is stored or it did not happen.
+		// Leaving without a commit rolls everything back, so the battle is still waiting.
 		var userId = context.User.UserId();
 		await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken.None);
-
-		// Deleting the waiting battle is what makes it count once: a second request finds nothing.
-		var deleted = await db.PendingBattles
-			.FromSql($"DELETE FROM pending_battles WHERE id = {id} AND user_id = {userId} RETURNING *")
-			.AsNoTracking()
-			.ToListAsync(CancellationToken.None);
-		if (deleted.Count == 0)
+		if (await db.TakePending(id, userId) is not { } pending)
 		{
 			return AlreadyFought();
 		}
-		var opponent = Fighter.Parse(deleted.Single().Opponent)!;
-
-		foreach (var (powerName, count) in spends.OrderBy(spend => spend.Key, StringComparer.Ordinal))
+		if (await db.SpendPowerups(userId, spends) is { } missing)
 		{
-			var spent = await db.Powerups
-				.Where(p => p.UserId == userId && p.PowerName == powerName && p.Quantity >= count)
-				.ExecuteUpdateAsync(s => s.SetProperty(p => p.Quantity, p => p.Quantity - count), CancellationToken.None);
-			if (spent == 0)
-			{
-				// Leaving without a commit rolls everything back: the battle is still waiting.
-				return Results.ValidationProblem(new Dictionary<string, string[]> { ["powerups"] = [$"Not enough power-ups for {powerName}."] });
-			}
-		}
-		await db.Powerups.Where(p => p.UserId == userId && p.Quantity <= 0).ExecuteDeleteAsync(CancellationToken.None);
-
-		var heroTotal = hero.Total + spends.Values.Sum() * MeEndpoints.PowerupBonus + random.Next(BattleRules.MaxRandomBonus + 1);
-		var opponentTotal = opponent.Total + random.Next(BattleRules.MaxRandomBonus + 1);
-		var outcome = BattleRules.Resolve(heroTotal, opponentTotal);
-		var win = outcome == BattleOutcome.Win;
-		var xp = BattleRules.XpFor(outcome);
-
-		var rewards = new List<RewardDto>();
-		if (win)
-		{
-			for (var left = random.Next(BattleRules.MaxRewards + 1); left > 0; left--)
-			{
-				var (powerName, title) = MeEndpoints.PowerupCatalog.ElementAt(random.Next(MeEndpoints.PowerupCatalog.Count));
-				rewards.Add(new RewardDto(powerName, title));
-			}
-			foreach (var reward in rewards)
-			{
-				await MeEndpoints.GivePowerup(db, userId, reward.PowerName, reward.Title);
-			}
+			return Invalid("powerups", $"Not enough power-ups for {missing}.");
 		}
 
+		var opponent = Fighter.Parse(pending.Opponent)!;
+		var fight = BattleRules.Fight(hero.Total + spends.Values.Sum() * PowerupCatalog.Bonus, opponent.Total, random);
+		foreach (var powerName in fight.Rewards)
+		{
+			await db.GivePowerup(userId, powerName, PowerupCatalog.Titles[powerName]);
+		}
 		var battle = new Battle
 		{
 			UserId = userId,
@@ -163,22 +130,19 @@ public static class BattleEndpoints
 			HeroName = hero.Name,
 			OpponentId = opponent.Id,
 			OpponentName = opponent.Name,
-			Win = win,
-			Draw = outcome == BattleOutcome.Draw,
-			Xp = xp,
+			Win = fight.Outcome == BattleOutcome.Win,
+			Draw = fight.Outcome == BattleOutcome.Draw,
+			Xp = BattleRules.XpFor(fight.Outcome),
 			FoughtAt = time.GetUtcNow()
 		};
-		await MeEndpoints.SaveBattle(db, battle);
-
-		await db.Users
-			.Where(u => u.Id == userId)
-			.ExecuteUpdateAsync(s => s.SetProperty(u => u.Xp, u => u.Xp + xp).SetProperty(u => u.Wins, u => u.Wins + (win ? 1 : 0)), CancellationToken.None);
-		var totalXp = await db.Users.Where(u => u.Id == userId).Select(u => u.Xp).SingleAsync(CancellationToken.None);
+		await db.SaveBattle(battle);
+		var totalXp = await db.AddProgress(battle);
 		await transaction.CommitAsync(CancellationToken.None);
 
 		var level = BattleRules.LevelFor(totalXp);
+		var rewards = fight.Rewards.Select(powerName => new RewardDto(powerName, PowerupCatalog.Titles[powerName])).ToList();
 
-		return Results.Ok(new FightResultDto(BattleDto.From(battle), heroTotal, opponentTotal, rewards, totalXp, level, BattleRules.XpToReach(level + 1)));
+		return Results.Ok(new FightResultDto(BattleDto.From(battle), fight.HeroTotal, fight.OpponentTotal, rewards, totalXp, level, BattleRules.XpToReach(level + 1)));
 	}
 
 	/// <summary>Public, so it holds no emails, not even a part of one. The shared demo account does not compete.</summary>
@@ -200,15 +164,12 @@ public static class BattleEndpoints
 	private static string PublicName(int id, string name, string email) =>
 		name.Contains('@') || name.Equals(email[..email.IndexOf('@')], StringComparison.OrdinalIgnoreCase) ? $"Player {id}" : name;
 
-	private static Task<PendingBattle?> FindPending(AppDbContext db, int userId, CancellationToken ct) =>
-		db.PendingBattles.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == userId, ct);
-
 	/// <summary>A random hero whose six stats are all known, as the SuperHero API's JSON.</summary>
 	private static async Task<string?> PickOpponent(SuperHeroClient heroes, Random random, CancellationToken ct)
 	{
 		for (var attempt = 0; attempt < OpponentAttempts; attempt++)
 		{
-			var json = await heroes.GetByIdAsync(random.Next(1, MaxHeroId + 1), ct);
+			var json = await heroes.GetByIdAsync(random.Next(1, HeroId.Last + 1), ct);
 			if (Fighter.Parse(json) is { HasAllStats: true })
 			{
 				return json;
@@ -217,6 +178,9 @@ public static class BattleEndpoints
 
 		return null;
 	}
+
+	private static IResult Invalid(string field, string message) =>
+		Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 
 	private static IResult AlreadyFought() =>
 		Results.Problem("This battle is already over. Start a new one.", statusCode: StatusCodes.Status409Conflict);
