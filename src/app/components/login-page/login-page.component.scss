@@ -1,81 +1,77 @@
-.login {
-	width: 480px;
-	max-width: calc(100vw - 24px);
-	padding: 20px;
-	background-color: rgba(255, 255, 255, 0.85);
-	border: 1px solid gray;
-	border-radius: 5px;
-	box-shadow:
-		0px 1px 3px rgba(0, 0, 0, 0.12),
-		0px 1px 1px rgba(0, 0, 0, 0.14),
-		0px 2px 1px rgba(0, 0, 0, 0.2);
+.backdrop {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	padding: 24px 12px;
+	overflow-y: auto;
+	background-color: rgba(0, 0, 0, 0.45);
 }
 
-.login__header {
-	margin-bottom: 12px;
-	text-align: center;
+.login {
+	width: 420px;
+	max-width: 100%;
+	// Auto margins centre the box, and a box higher than the screen still scrolls from its top.
+	margin: auto;
+	padding: 24px;
+
+	&__header {
+		margin-bottom: 16px;
+		text-align: center;
+	}
+
+	&__demo,
+	&__submit {
+		width: 100%;
+	}
+
+	&__hint {
+		margin: 12px 0 16px;
+		text-align: center;
+	}
+
+	&__error {
+		min-height: 20px;
+		margin-bottom: 8px;
+		text-align: center;
+		color: #b00020;
+	}
+
+	&__switch {
+		margin-top: 12px;
+		text-align: center;
+	}
+
+	&__switch-button {
+		padding: 4px;
+		font: inherit;
+		color: #0a3d91;
+		text-decoration: underline;
+		background: none;
+		border: none;
+		cursor: pointer;
+	}
 }
 
 .form {
-	margin-bottom: 12px;
-
 	&__control {
 		margin-bottom: 4px;
-		min-height: 75px;
 
 		&-invalid {
 			color: #b00020;
 
 			input {
 				border-color: #b00020;
-				color: #b00020;
 			}
 		}
 	}
 
-	& label {
+	label {
 		display: block;
-		margin-bottom: 8px;
-	}
-
-	&__buttons {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 10px;
-
-		.btn {
-			width: auto;
-			min-width: 130px;
-			padding: 10px 16px;
-			white-space: nowrap;
-		}
+		margin-bottom: 6px;
+		font-weight: 700;
 	}
 }
 
 .message-error {
-	height: 18px;
-	overflow: hidden;
-	margin-bottom: 2px;
-}
-
-.login__error {
-	min-height: 20px;
-	margin-bottom: 8px;
-	text-align: center;
-	color: #b00020;
-}
-
-.login__switch {
-	text-align: center;
-}
-
-.login__switch-button {
-	padding: 0;
-	font: inherit;
-	color: #0a3d91;
-	text-decoration: underline;
-	background: none;
-	border: none;
-	cursor: pointer;
+	min-height: 22px;
 }

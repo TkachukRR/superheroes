@@ -1,5 +1,5 @@
 .title {
-	margin: 10px 0 16px;
+	margin: 8px 0 16px;
 	text-align: center;
 }
 
@@ -10,23 +10,27 @@
 
 .leaders {
 	width: 100%;
-	max-width: 640px;
-	margin: 0 auto;
 	border-collapse: collapse;
-	background-color: #f6fc9c;
+
+	&__box {
+		max-width: 680px;
+		margin: 0 auto;
+		padding: 8px 12px;
+	}
 
 	th,
 	td {
-		padding: 8px;
+		padding: 10px 6px;
 		text-align: center;
 	}
 
-	thead {
-		background-color: #07bd07;
+	tbody tr {
+		border-top: 1px solid #ddd;
 	}
 
-	tbody tr + tr {
-		border-top: 1px solid #ccc;
+	tbody tr:first-child {
+		font-weight: 700;
+		background-color: #fff3d6;
 	}
 
 	&__name {
@@ -34,22 +38,8 @@
 	}
 }
 
-.note {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 12px;
-	margin: 32px auto;
-	padding: 16px 24px;
-	width: max-content;
-	max-width: 100%;
-	text-align: center;
-	font-weight: 700;
-	background-color: rgba(255, 255, 255, 0.85);
-	border-radius: 5px;
-}
-
 .rules {
-	margin-top: 16px;
+	max-width: 680px;
+	margin: 16px auto;
 	text-align: center;
 }
